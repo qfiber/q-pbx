@@ -14,11 +14,12 @@ Commands:
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
   {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
-  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | answer_late | auto
+  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | answer_late | auto | g711
                                                  (silent: answers nothing, a lost NAT mapping;
                                                  answer_bye: answers, hangs up 2 s later;
                                                  answer_late: answers after 8 s;
-                                                 auto: answers when Call-Info asks for it, else rings)
+                                                 auto: answers when Call-Info asks for it, else rings;
+                                                 g711: refuses with 488 when offered neither PCMU nor PCMA)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS,
    "display": NAME}                              the caller's name; U+DCXX in it sends the byte XX
   {"cmd": "bye", "dialog": ID}                   (ID of a call N answered: N)
@@ -180,6 +181,8 @@ class Endpoint(threading.Thread):
         self.reply(msg, addr, 100, "Trying")
         if self.mode == "busy":
             self.reply(msg, addr, 486, "Busy Here")
+        elif self.mode == "g711" and not re.search(r"^m=audio \d+ \S+ (.* )?[08]\b", msg, re.M):
+            self.reply(msg, addr, 488, "Not Acceptable Here")
         elif self.mode == "503":
             self.reply(msg, addr, 503, "Service Unavailable")
         elif self.mode == "ring" or (self.mode == "auto" and "answer-after=0" not in (hdr(msg, "Call-Info") or "")):

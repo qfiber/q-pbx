@@ -4,7 +4,8 @@ defmodule QPBX.Firewall.Sync do
   without the app (`remote_hosts`: edge, data and witness servers, over SSH). Runs on every
   node: on each `FirewallChanged` event (broadcast to the whole cluster) and every 60 seconds, so
   a node that was offline or restarted catches up on its own. Every run replaces each managed set in full,
-  which also repairs drift made outside Q-PBX.
+  which also repairs drift made outside Q-PBX. A run that fails after a good one is tried again in 5 seconds: an
+  upgrade restarts the helper, and the minute's wait raised the critical alert for it.
 
   Lockout guard: if the database holds no active management entry, the SSH allow sets are left
   as they are (the Ansible base ruleset seeds them) rather than emptied.
@@ -33,8 +34,8 @@ defmodule QPBX.Firewall.Sync do
 
   @impl true
   def handle_call(:reconcile, _from, state) do
-    result = reconcile()
-    {:reply, result, %{state | last: result}}
+    state = run(state)
+    {:reply, state.last, state}
   end
 
   def handle_call(:status, _from, state), do: {:reply, state.last, state}
@@ -42,11 +43,22 @@ defmodule QPBX.Firewall.Sync do
   @impl true
   def handle_info(:tick, state) do
     schedule()
-    {:noreply, %{state | last: reconcile()}}
+    {:noreply, run(state)}
   end
 
-  def handle_info({:event, %FirewallChanged{}}, state),
-    do: {:noreply, %{state | last: reconcile()}}
+  def handle_info(:retry, state), do: {:noreply, run(state)}
+
+  def handle_info({:event, %FirewallChanged{}}, state), do: {:noreply, run(state)}
+
+  # Once: while it keeps failing, the minute's run is enough.
+  defp run(%{last: last} = state) do
+    result = reconcile()
+
+    if result.errors != [] and (last == nil or last.errors == []),
+      do: Process.send_after(self(), :retry, config()[:retry_after] || 5_000)
+
+    %{state | last: result}
+  end
 
   @doc false
   def reconcile do

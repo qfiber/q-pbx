@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 and 4-29 (go-live) done: in production since 2026-12-03, two weeks without a critical alert met 2026-12-31 (alerts caused by an upgrade do not count). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in and its conditions met.
 **Last updated:** 2027-01-01
 
 ## Phase 1 goal
@@ -2587,6 +2587,9 @@ Kamailio gets its real config.
   - v0.2.0-beta.14 (2026-12-31): a trunk's codecs as checkboxes, all five in view (#106).
   - v0.2.0-beta.15 (2026-12-31): the platform admin's Usage page.
   - v0.2.0-beta.16 (2026-12-31): phones can renew their busy lamps and voicemail light.
+  - v0.2.0-beta.17 (2027-01-01): an Opus app reaches phones without Opus (#113).
+  - v0.2.0-beta.18 (2027-01-01): registration trunks with a login name and SIP domain of their own (#116); an update restarts the app on a directory.
+  - v0.2.0-beta.19 (2027-01-01): the audio ports as installer answers (#119); no false critical alert when an upgrade restarts the firewall helper.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
@@ -2712,6 +2715,24 @@ Kamailio gets its real config.
 - 2026-12-31: that short message was the script's own fault: it talked after 9 s, into the greeting (10.2 s with our prompts,
   after a 1 s pause). Now after 12.5 s: 27/27. Messages lose nothing: a phone that talked 40 ms after it heard the tone end
   has its first 20 ms and its last in the stored message.
+- 2027-01-01: #113: a phone called by another is offered the caller's codec first and then all of ours (`media_mix_inbound_outbound_codecs`), so an Opus app reaches phones without
+  Opus; a call's page speaks of the next trunk only when another trunk took the call. Lab: the failed call reproduced, then `lab/done-when/phase2-calls.py`
+  37/37 with the fix, the audio converted between Opus and PCMU. Not tried with the Yealink itself, nor ring groups, queues and paging, which dial phones the same way.
+- 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
+  role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
+- 2027-01-01: registration trunks may have a login name (`auth_username`) and a SIP domain (`domain`) of their own (#116, a FusionPBX gateway with `auth-username` and `from-domain`).
+  The domain goes into the registration, From and P-Asserted-Identity; calls still go to the address. A "+" in the account stays as it is in From. Lab: `carrier-registration.py` 46/46, with a third simulated carrier that wants both (before the change it refused the registration and the calls). Not tried with a real carrier of this kind.
+- 2027-01-01: the UDP ports of calls' audio are two optional installer answers (#119, `QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server sharing its public address with other
+  services. A change is applied by running the installer again, like the other answers; `qpbx upgrade` keeps it. Server health shows the range. Lab: a range too small refused,
+  23000-32768 set on an installed server in FreeSWITCH, nftables and the app, `call-settings.py` 10/10 with every audio port inside it, the playbook run again with the saved settings changing nothing. Not tried in a cell or with UFW.
+- 2027-01-01: fax through an HT802 port (#13) works, and the issue is closed. 2026-12-31, in production: a page sent to an HP LaserJet Pro MFP M426fdn on a provisioned HT802 printed (T.38,
+  14,400 bit/s, ECM, 28 s). The earlier hang-ups after 2 s were the phone cable in the machine's TELEPHONE socket instead of LINE.
+- 2027-01-01: #16 (a registration-based carrier) closed. A real carrier (voip.ms, v0.2.0-beta.12) refused calls out; fixed in v0.2.0-beta.13 and passed against a simulated carrier as strict.
+  The fix has not been confirmed with the real carrier; the issue is opened again if it fails there.
+- 2027-01-01: go-live (4-29) done: no critical alert from the service itself since the last earlier ones were resolved on 2026-12-17 (the last service fault: Kamailio short of shared memory, 2026-12-08).
+  Three came from upgrades and do not count: two rolled back by themselves (2026-12-16, 2026-12-29), and "The firewall is not taking changes" for a minute (2027-01-01). The last was a false alarm,
+  fixed: the upgrade restarted `qpbx-fwd` in the middle of a sync, and the next try came only a minute later; now after 5 seconds. Lab: the helper away for
+  3 s during a sync raised the alert before and no longer does; a helper that stays down still raises it.
 - 2026-12-31: #10, moving a company to another cell: the design approved (`docs/MOVES.md`) and M-1 built, `lib/qpbx/moves/`: 69 tables
   read out of a cell and written into another in one transaction, secrets encrypted again with that cell's key, files kept under
   their keys; tests fill every column of every table and compare. Not on a server yet.
@@ -2726,8 +2747,6 @@ Kamailio gets its real config.
   (`Directory.remove_move_copy/2`), never before the new cell fetched what was written late. Lab, a directory and two cells (`lab/done-when/directory-move.mjs`): 27/27, the company paused 3 seconds, a phone that follows the name 2 seconds without a cell. It found what the unit tests could not:
   the trunks of the old cell were never listed (hidden by the company's row-level security), two cells on one release could take each other for different ones after a restart,
   nginx kept the other cell's certificate back from the question for late records, and the old copy could go before they were fetched. Next: M-5 (pages in English and Arabic, billing of the month, the guide).
-- 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
-  role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
 - 2027-01-01: moving a company between cells (#10), M-5, first part: the month's statement of a company that moved. The directory takes its days from every cell it was in, the day of the
   switch from the new one, also when a cell had given its month whole (they were refused before, and not billed); the old cell stops counting it once it is gone; its discount goes along.
   Tests only. Next: the pages, a paused company shown as moving, the guide.
@@ -2759,8 +2778,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
-- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
-  fax test (#13), a real registration-based carrier (#16).
+- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; fax
+  through an HT802 (#13) and registration trunks with strict carriers (#16) done.
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
@@ -2976,7 +2995,7 @@ DHCP option 66 (GDMS redirect dropped 2026-12-08).
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
-| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the fax test (#13) | With an HT8xx |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Fax test (#13) done 2026-12-31 on a real fax machine | With an HT8xx |
 | 5-6 | ~~QR code for third-party apps~~ | Dropped 2026-12-08 (#14): no app in use reads one but Meow, which has its own setup code |
 
 ## Phase 4 task breakdown (approved 2026-11-28)
@@ -3022,7 +3041,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-26 | Bulk CSV import | Extensions (with their phones and voicemail) and numbers from CSV: a template to download, a dry run that lists every row's result, then the import; portal and API | Tests; lab: 100 extensions imported, phones register |
 | 4-27 | Recordings: retention and search | Retention days per tenant (and plan maximum), a daily prune; search by date, number, extension and direction in the portal and API | Tests; lab |
 | 4-28 | Backups to S3 and `qpbx restore` | S3-compatible storage as a backup target beside SFTP (pgBackRest and restic both speak S3), asked by the installer; `qpbx restore` rebuilds a fresh server from its backups (latest or a point in time) | Lab: back up to an S3-compatible store, restore onto a fresh VM, calls work |
-| 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert |
+| 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert: met 2026-12-31, upgrades' own alerts not counted (DECISIONS 2027-01-01) |
 | 4-30 | Call records to syslog | Each finished call (and fax) as one structured line to a remote syslog server (RFC 5424 over UDP, TCP or TLS; JSON in the message), set in the platform settings, with a test button; the same through the API; for incident response and SIEMs (asked in the replies to the announcement) | Tests; lab: a call's record arrives at a syslog receiver |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system

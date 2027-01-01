@@ -94,8 +94,8 @@ defmodule QPBX.Edge.Registrations do
       "l_username" => t.id,
       "l_domain" => Core.sip_base_domain(),
       "r_username" => t.username,
-      "r_domain" => first.host,
-      "auth_username" => t.username,
+      "r_domain" => Trunk.domain(t),
+      "auth_username" => t.auth_username || t.username,
       "auth_password" => t.password,
       "auth_proxy" => "sip:#{host}:#{first.port}#{transport}",
       "expires" => @expires

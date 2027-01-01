@@ -7,7 +7,9 @@ challenged again; with "from_account" the From user must be the account; with "s
 refused (488). Every ACK, CANCEL and BYE must carry the CSeq its INVITE had here (BYE a higher one). An
 answered call gets a 440 Hz tone and is listened to. Runs on the lab server, next to `srtp.py`.
 
-usage: strict_carrier.py <ip> <port> <account> <password> [udp|tls]    (tls: cert.pem, key.pem here)
+usage: strict_carrier.py <ip> <port> <account> <password> [udp|tls [<login> <domain>]]    (tls: cert.pem, key.pem here)
+
+With a login and a domain (#116) the digest's user must be that login, and the account is known at that domain only.
 
 Commands:
   {"cmd": "mode", "mode": answer|busy|ring, "from_account": bool, "srtp": bool}
@@ -36,7 +38,8 @@ import time
 from srtp import Srtp, linear, share, ulaw
 
 IP, PORT, USER, PASSWORD = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
-TLS = sys.argv[5:] == ["tls"]
+TLS = sys.argv[5:6] == ["tls"]
+LOGIN, DOMAIN = sys.argv[6:8] or (USER, None)
 VIA = "TLS" if TLS else "UDP"
 state = {"mode": "answer", "from_account": False, "srtp": False, "seen": [], "wrong": [], "contact": None, "invite": None, "call": None}
 calls = {}  # Call-ID: {"challenged": CSeq, "accepted": CSeq, "tag": ours}
@@ -70,8 +73,8 @@ def wrong(text):
 
 def authorized(msg, method):
     given = dict(re.findall(r'(\w+)="?([^",]+)', hdr(msg, "Authorization")))
-    want = md5(f"{md5(f'{USER}:strict:{PASSWORD}')}:n0nce:{md5(method + ':' + given.get('uri', ''))}")
-    return given.get("username") == USER and given.get("response") == want
+    want = md5(f"{md5(f'{LOGIN}:strict:{PASSWORD}')}:n0nce:{md5(method + ':' + given.get('uri', ''))}")
+    return given.get("username") == LOGIN and given.get("response") == want
 
 
 class Media:
@@ -145,7 +148,7 @@ def on_invite(send, msg):
     if not authorized(msg, "INVITE"):
         wrong("INVITE with a wrong digest")
         return reply(send, msg, "403 Forbidden", tag=rnd())
-    if state["from_account"] and f"sip:{USER}@" not in hdr(msg, "From"):
+    if state["from_account"] and f"sip:{USER}@{DOMAIN + '>' if DOMAIN else ''}" not in hdr(msg, "From"):
         wrong(f"From is {hdr(msg, 'From')}")
         return challenge(send, msg)
     secure = "RTP/SAVP" in msg
@@ -178,6 +181,9 @@ def handle(send, msg):
     if method == "REGISTER":
         if not authorized(msg, "REGISTER"):
             return challenge(send, msg)
+        if DOMAIN and not (f"sip:{USER}@{DOMAIN}>" in hdr(msg, "To") and f"sip:{USER}@{DOMAIN}>" in hdr(msg, "From")):
+            wrong(f"registers {hdr(msg, 'To')}")
+            return reply(send, msg, "404 Not Found", tag=rnd())
         state["contact"] = re.search(r"<([^>]+)>", hdr(msg, "Contact")).group(1)
         state["send"] = send
         reply(send, msg, "200 OK", f"Contact: {hdr(msg, 'Contact')};expires=300\r\n", tag=rnd())

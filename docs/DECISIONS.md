@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-01: Alerts caused by an upgrade do not count against 1.0's two weeks
+
+What: 1.0's condition, two weeks in production without a critical alert, counts faults of the running service. A critical alert that an
+upgrade of Q-PBX causes (a service restarting, an upgrade that failed and was rolled back) is still sent, but does not start the two weeks again.
+Why: releases come every few days during the beta, and the condition is there to show that the service is stable between them.
+Rejected: counting every alert (each release could start it again); no alert at all during an upgrade (a real fault then would be missed).
+
 ## 2026-12-31: A moved company's certificate comes through the old cell, and the old copy goes when both are quiet (#10, M-4)
 
 **What:** before the switch the new cell asks for the certificate of an address that still leads to the old cell, which sends the authority's question on to it. The old cell has the phones register

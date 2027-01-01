@@ -33,7 +33,8 @@ defmodule QPBX.Core.TrunkAddress do
     |> validate_number(:weight, greater_than: 0, less_than: 100)
   end
 
-  defp validate_host(:host, host) do
+  @doc "For `validate_change/3`: an IP address or a host name."
+  def validate_host(field, host) do
     ip? = QPBX.Core.IP.address?(host)
 
     name? =
@@ -42,6 +43,6 @@ defmodule QPBX.Core.TrunkAddress do
         host
       )
 
-    if ip? or name?, do: [], else: [host: "an IP address or a host name"]
+    if ip? or name?, do: [], else: [{field, "an IP address or a host name"}]
   end
 end

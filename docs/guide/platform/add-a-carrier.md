@@ -17,6 +17,8 @@ Ask your carrier:
 | Do you recognize us by IP address, or do we register with a user name? | **Authentication** |
 | The address of your SIP server, its port and transport (UDP, TCP or TLS)? | **Signalling addresses** |
 | The user name and password, if we register? | **Registration user** and **password** |
+| Is the login name another one than the user name (often called authentication user)? | **Login name** |
+| Is the SIP domain another one than the server's address? | **SIP domain** |
 | Must the caller (From) be our user name? | **Send the registration user as the caller** |
 | Which codecs do you accept? | **Codecs** |
 | Do you require encrypted audio (SRTP)? | **Require encrypted audio** |
@@ -30,6 +32,8 @@ If the carrier recognizes you by IP address, give it your server's public addres
 
 1. Press **New trunk** and give it a name, such as the carrier's.
 2. Under **Authentication**, choose **By IP address** or **Registration**. For registration, enter the user and password.
+   Leave **Login name** and **SIP domain** empty unless the carrier gave you others. Example: the user is `+15550100116`, the login name
+   `+15550100116@carrier.example`, the domain `carrier.example`, and the server `203.0.113.20`, which goes under **Signalling addresses**.
    Tick **Send the registration user as the caller** if the carrier asks for it (voip.ms does); the caller ID then goes beside it.
 3. Under **Signalling addresses**, enter the carrier's address, port and transport. If it gave you more than one, press
    **Add address** for each of the others. For calls out, the lowest **Priority** is tried first.
@@ -60,7 +64,7 @@ Go back to **Trunks**. Within a minute the status changes from **Checking** to *
 | What you see | What to do |
 | --- | --- |
 | **Down**, by IP address | Check the address and port. Ask the carrier whether your server's address is on its list, and whether it answers SIP OPTIONS requests. |
-| **Down**, by registration | Check the user, the password and the address. |
+| **Down**, by registration | Check the user, the password and the address, and whether the carrier wants another login name or SIP domain. |
 | The trunk is not saved | An address row is empty. Fill it in, or tick **Remove** next to it. |
 | Calls in do not arrive | The carrier may send them from an address you have not entered. Add all its signalling addresses. |
 | Calls have no sound | Open UDP 16384 to 32768 at your provider. |

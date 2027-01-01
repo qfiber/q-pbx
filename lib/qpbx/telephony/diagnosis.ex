@@ -24,8 +24,12 @@ defmodule QPBX.Telephony.Diagnosis do
     # Q-PBX's own lanes (and FreeSWITCH's): what they send is not a party's answer.
     inside = for {l, i} <- Enum.with_index(trace.lanes), l.kind != :outside, do: i
     addresses = for {l, i} <- Enum.with_index(trace.lanes), into: %{}, do: {i, l[:address]}
-    # The call as a whole was answered (a carrier's refusal then was recovered by failover).
-    answered = Enum.any?(legs, &((&1.billsec || 0) > 0))
+
+    # The call as a whole was answered, or by another trunk (a carrier's refusal then was recovered by failover).
+    answered = %{
+      any: Enum.any?(legs, &answered?/1),
+      trunk: Enum.any?(legs, &(answered?(&1) and out_by_trunk?(&1, roles)))
+    }
 
     legs
     |> Enum.flat_map(fn leg ->
@@ -37,8 +41,13 @@ defmodule QPBX.Telephony.Diagnosis do
     |> Enum.sort_by(&@levels[&1.level])
   end
 
+  defp answered?(leg), do: (leg.billsec || 0) > 0
+
+  defp out_by_trunk?(leg, roles),
+    do: match?({:carrier, _}, roles[leg.sip_call_id]) and Map.get(leg, :leg) != "a"
+
   defp leg_hints(leg, party, audio, rows, {inside, answered, addresses}) do
-    answered_leg = (leg.billsec || 0) > 0
+    answered_leg = answered?(leg)
     no_ack = ack_hint(leg, party, rows, inside, answered_leg)
 
     [
@@ -157,11 +166,12 @@ defmodule QPBX.Telephony.Diagnosis do
     level =
       cond do
         s == 486 -> :info
-        answered -> :warning
+        answered.any -> :warning
         true -> :problem
       end
 
-    hint(level, key, party, %{status: s, reason: r.label, recovered: answered})
+    recovered = answered.trunk and match?({:carrier, _}, party)
+    hint(level, key, party, %{status: s, reason: r.label, recovered: recovered})
   end
 
   defp refusal_key(403, _), do: :refused_forbidden

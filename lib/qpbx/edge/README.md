@@ -173,7 +173,7 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
 **What Kamailio does with a new request:**
 - From FreeSWITCH (127.0.0.1:5080): with `X-QPBX-Trunk-Edge: <edge id>` to that trunk (IP
   trunk: its addresses by priority, next address after 4 s or a 408/5xx; registration trunk:
-  its registrar, answering 401/407 with the registration's credentials and a higher CSeq, which
+  its registrar, answering 401/407 with the registration's credentials (its `auth_username`, else its `username`) and a higher CSeq, which
   the `dialog` module keeps for the rest of that call); else to the phone
   registered as the R-URI (`user@tenant-domain`).
 - From a registration trunk's carrier (the number called is the To user): R-URI user = the trunk id Kamailio registered as, and

@@ -134,7 +134,7 @@ To repair an installed server, run the installer with the version it has (`sudo 
 it), when there are no calls:
 
 ```sh
-curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.16
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.19
 ```
 
 It puts back what is missing or changed and leaves the rest. Without `--version` it installs the
@@ -167,7 +167,9 @@ changed later in the portal, and without a country the portal asks for the numbe
 the first company),
 `QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
 reserved IP your carrier already knows; add it to the server's network settings first),
-`QPBX_PUBLIC_IP` (behind NAT: the public IPv4 address that leads to the server; `none`: no NAT) and
+`QPBX_PUBLIC_IP` (behind NAT: the public IPv4 address that leads to the server; `none`: no NAT),
+`QPBX_RTP_PORT_MIN` and `QPBX_RTP_PORT_MAX` (the UDP ports of calls' audio, 16384 and 32768; between
+10000 and 32768, at least 2000 of them; [changing them](#the-audio-ports) later) and
 `QPBX_FAX_MAIL_PER_MINUTE` (new connections one address may open in a minute to send faxes by email;
 30; run the installer again after changing it), and where the master key is kept:
 `QPBX_KEY_STORE` (`none`, `aws` with `QPBX_KMS_REGION`, `QPBX_KMS_KEY_ID`,
@@ -189,6 +191,20 @@ once; the server then sets up the repositories and runs the first backups, witho
 
 **Keep a copy of `/etc/qpbx-install/answers.env` somewhere off the server.** It holds the backup
 password and the storage settings: with it, a lost server comes back.
+
+### The audio ports
+
+Another service behind the same public address may need a UDP port inside 16384-32768. Give Q-PBX a
+smaller range: set both answers in `/etc/qpbx-install/answers.env`, for example
+
+```sh
+QPBX_RTP_PORT_MIN="23000"
+QPBX_RTP_PORT_MAX="32768"
+```
+
+then run the installer with the version the server has (the command for repairing, above) when there are no calls: FreeSWITCH restarts.
+`qpbx upgrade` alone does not read the answers again, but keeps the range. Then change the
+forwarded ports at your router or provider. Platform > Server health shows the range in use.
 
 ## Restore
 

@@ -131,6 +131,17 @@ defmodule QPBX.Telephony.DiagnosisTest do
     assert [%{level: :warning, key: :refused_server, args: %{recovered: true}}] =
              hints([leg("b", billsec: 0), leg("c")], rows ++ next_trunk, roles)
 
+    # Voicemail took the call: no next trunk, whether a phone or a carrier refused.
+    voicemail = leg("a", leg: "a")
+    refused = [row("b", 1, 2, "INVITE"), row("b", 2, 1, "488 Not Acceptable Here")]
+
+    for {a, b} <- [{@phone, {:phone, "102"}}, {@carrier, @carrier}] do
+      assert %{level: :warning, args: %{recovered: false}} =
+               [voicemail, leg("b", billsec: 0)]
+               |> hints(refused, %{"a" => a, "b" => b})
+               |> Enum.find(&(&1.key == :refused_codec))
+    end
+
     for {code, key} <- [
           {"404 Not Found", :refused_not_found},
           {"488 Not Acceptable Here", :refused_codec},

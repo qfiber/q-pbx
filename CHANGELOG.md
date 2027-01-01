@@ -11,9 +11,33 @@ wait under Unreleased until the next release takes them.
 
 - With several cells under one directory, a platform admin moves an organization from one cell to another: **Move** next to it in the list of organizations. It is copied while it works, then switched with a short pause. Its address, numbers, passwords, recordings, voicemail and call records stay. (#10)
 
+## [v0.2.0-beta.19] - 2027-01-01
+
+### Added
+
+- The UDP ports of calls' audio can be set in the installer's answers (`QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server that shares its public address with other services. Platform > Server health shows the range. (#119)
+
 ### Fixed
 
+- An upgrade no longer raises the critical alert "The firewall is not taking changes" when it restarts the firewall helper.
+
+## [v0.2.0-beta.18] - 2027-01-01
+
+### Added
+
+- Registration trunks can have a login name other than the user, and a SIP domain other than the carrier's address, in the portal and `/v1/trunks`.
+
+### Fixed
+
+- A trunk that sends the registration user as the caller keeps the `+` of a number, instead of `%2B`.
 - An upgrade restarts the app on a server that is only a directory. It installed the new version and went on running the old one until the next restart.
+
+## [v0.2.0-beta.17] - 2027-01-01
+
+### Fixed
+
+- An app that uses Opus reaches phones without Opus. The phone was offered the caller's codec only, refused the call (488), and the caller got the voicemail; now it is offered the others too, and Q-PBX converts the audio.
+- A call's page no longer says that a call went out through the next trunk when it went to the voicemail.
 
 ## [v0.2.0-beta.16] - 2026-12-31
 
