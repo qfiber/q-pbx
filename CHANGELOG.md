@@ -7,6 +7,15 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v1.0.0] - 2027-01-01
+
+The first stable release. Q-PBX has run real phone service in production for two weeks without a
+critical fault. The program is the same as v0.2.0-beta.19; only its version number and the
+documentation changed. Upgrading from any beta works as before: `sudo qpbx upgrade`.
+
+Good to know before you start: registration trunks were tested with simulated carriers, and fax
+through a phone adapter with one fax machine. Try your own carrier and machines first.
+
 ## [v0.2.0-beta.19] - 2027-01-01
 
 ### Added

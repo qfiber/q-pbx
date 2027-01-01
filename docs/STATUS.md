@@ -1,5 +1,6 @@
 # Status
 
+**Version 1.0 released 2027-01-01** (`v1.0.0`; #10, moving a company between cells, comes in the release after it).
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 and 4-29 (go-live) done: in production since 2026-12-03, two weeks without a critical alert met 2026-12-31 (alerts caused by an upgrade do not count). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in and its conditions met.
 **Last updated:** 2027-01-01
 
@@ -2590,6 +2591,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.17 (2027-01-01): an Opus app reaches phones without Opus (#113).
   - v0.2.0-beta.18 (2027-01-01): registration trunks with a login name and SIP domain of their own (#116); an update restarts the app on a directory.
   - v0.2.0-beta.19 (2027-01-01): the audio ports as installer answers (#119); no false critical alert when an upgrade restarts the firewall helper.
+  - v1.0.0 (2027-01-01): the same program as beta.19 with the version number 1.0.0; README, install guide and guide no longer say beta, and name what was only simulated (registration carriers) or tried once (fax through an adapter).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
@@ -2756,7 +2758,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
-- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; fax
+- Version 1.0 (released 2027-01-01): our own voice prompts (#12), the first public release on GitHub; fax
   through an HT802 (#13) and registration trunks with strict carriers (#16) done.
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
