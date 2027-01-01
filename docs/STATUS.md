@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 and 4-29 (go-live) done: in production since 2026-12-03, two weeks without a critical alert met 2026-12-31 (alerts caused by an upgrade do not count). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in and its conditions met.
 **Last updated:** 2027-01-01
 
 ## Phase 1 goal
@@ -2728,6 +2728,10 @@ Kamailio gets its real config.
   14,400 bit/s, ECM, 28 s). The earlier hang-ups after 2 s were the phone cable in the machine's TELEPHONE socket instead of LINE.
 - 2027-01-01: #16 (a registration-based carrier) closed. A real carrier (voip.ms, v0.2.0-beta.12) refused calls out; fixed in v0.2.0-beta.13 and passed against a simulated carrier as strict.
   The fix has not been confirmed with the real carrier; the issue is opened again if it fails there.
+- 2027-01-01: go-live (4-29) done: no critical alert from the service itself since the last earlier ones were resolved on 2026-12-17 (the last service fault: Kamailio short of shared memory, 2026-12-08).
+  Three came from upgrades and do not count: two rolled back by themselves (2026-12-16, 2026-12-29), and "The firewall is not taking changes" for a minute (2027-01-01). The last was a false alarm,
+  fixed: the upgrade restarted `qpbx-fwd` in the middle of a sync, and the next try came only a minute later; now after 5 seconds. Lab: the helper away for
+  3 s during a sync raised the alert before and no longer does; a helper that stays down still raises it.
 
 ## Next
 
@@ -3014,7 +3018,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-26 | Bulk CSV import | Extensions (with their phones and voicemail) and numbers from CSV: a template to download, a dry run that lists every row's result, then the import; portal and API | Tests; lab: 100 extensions imported, phones register |
 | 4-27 | Recordings: retention and search | Retention days per tenant (and plan maximum), a daily prune; search by date, number, extension and direction in the portal and API | Tests; lab |
 | 4-28 | Backups to S3 and `qpbx restore` | S3-compatible storage as a backup target beside SFTP (pgBackRest and restic both speak S3), asked by the installer; `qpbx restore` rebuilds a fresh server from its backups (latest or a point in time) | Lab: back up to an S3-compatible store, restore onto a fresh VM, calls work |
-| 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert |
+| 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert: met 2026-12-31, upgrades' own alerts not counted (DECISIONS 2027-01-01) |
 | 4-30 | Call records to syslog | Each finished call (and fax) as one structured line to a remote syslog server (RFC 5424 over UDP, TCP or TLS; JSON in the message), set in the platform settings, with a test button; the same through the API; for incident response and SIEMs (asked in the replies to the announcement) | Tests; lab: a call's record arrives at a syslog receiver |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system

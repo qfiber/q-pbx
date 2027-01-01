@@ -11,6 +11,10 @@ wait under Unreleased until the next release takes them.
 
 - The UDP ports of calls' audio can be set in the installer's answers (`QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server that shares its public address with other services. Platform > Server health shows the range. (#119)
 
+### Fixed
+
+- An upgrade no longer raises the critical alert "The firewall is not taking changes" when it restarts the firewall helper.
+
 ## [v0.2.0-beta.18] - 2027-01-01
 
 ### Added

@@ -57,7 +57,8 @@ PubSub) and every 60 s, replaces all 16 sets with the database's active entries.
 block entries go with the seconds left (`Sets.timeouts/2`), so the kernel drops them even
 while the app is down; other expired entries drop out at the next run. Automatic bans that
 expired over a week ago are deleted (the audit log keeps them). If no management entry exists, the SSH allow sets are left
-untouched (lockout guard). Database errors are logged and retried next tick. In a cell it does
+untouched (lockout guard). A run that fails after a good one is tried again in 5 seconds, then every
+minute. In a cell it does
 the same for the servers without the app (`remote_hosts`, `QPBX_FWD_REMOTE_HOSTS`: edge, data
 and witness servers) through `Helper.Remote`: OTP's SSH client, one connection per run, as
 `qpbx-relay`, whose key runs only `qpbx-fwd -relay` there (`QPBX.Core.CellSSH`; key and host keys in
@@ -67,7 +68,7 @@ and witness servers) through `Helper.Remote`: OTP's SSH client, one connection p
 **Telemetry:** `[:qpbx, :firewall, :sync]` with `duration` and `errors`.
 
 **Config:** `config :qpbx, QPBX.Firewall, helper: Helper.Socket | Helper.Noop | fake,
-socket: path, reconcile_interval: ms, reconcile_on_start: bool, remote_hosts: [address]`.
+socket: path, reconcile_interval: ms, retry_after: ms, reconcile_on_start: bool, remote_hosts: [address]`.
 The adapter's one callback is `replace_all(target, [{set, addresses,
 timeouts}])`, `target` `:local` or a remote address.
 

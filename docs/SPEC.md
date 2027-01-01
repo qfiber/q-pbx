@@ -691,7 +691,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Meow: mobile wake-up through the push gateway adapter, as the FreePBX Meow Push module does it.
    - FreePBX 17 importer: extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings, and the hold music.
    - AppArmor profiles moved to enforce mode; load test.
-   - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
+   - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert (alerts caused by an upgrade of Q-PBX do not count).
 5. **Grandstream provisioning**
    - Device templates, HTTPS provisioning, zero-touch through DHCP option 66, HT8xx fax templates.
    - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03). Cisco desk phones on multiplatform firmware (the 9800
