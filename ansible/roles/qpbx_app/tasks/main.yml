@@ -1,6 +1,7 @@
 # Static, so it takes the role's tags (a deploy limited with --tags app still has the secrets).
 - name: Secrets
-  ansible.builtin.import_tasks: secrets.yml
+  ansible.builtin.import_role:
+    name: secrets
 
 - name: Known human-check provider
   ansible.builtin.assert:

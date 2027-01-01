@@ -20,8 +20,7 @@
 
 - name: Secrets
   ansible.builtin.import_role:
-    name: qpbx_app
-    tasks_from: secrets
+    name: secrets
 
 - name: Secrets (kept out of the main config; readable by Kamailio only)
   ansible.builtin.copy:

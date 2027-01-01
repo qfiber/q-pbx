@@ -26,7 +26,7 @@ playbook() { # log, then ansible-playbook's arguments
 }
 
 directory() {
-  local ca=/etc/nginx/qpbx-directory-ca.pem before vars
+  local ca=/etc/nginx/qpbx-directory-ca.pem before vars started
   before=$(podman exec "$name" sha256sum "$ca")
   # Again, the app trusting a throwaway authority that signed the web certificate (a self-signed one
   # it refuses, as any cell would): the installation joins itself as a cell.
@@ -41,8 +41,12 @@ openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 
 cat ca.pem
 EOF
   vars=$(python3 -c 'import json, sys; print(json.dumps({"qpbx_roles": ["directory"], "qpbx_outbound_ca_pem": open(sys.argv[1]).read()}))' "$work/ca.pem")
+  started=$(podman exec "$name" systemctl show qpbx -p ActiveEnterTimestampMonotonic --value)
   playbook again -e "$vars" || { tail -30 "$work/again.log"; echo "FAIL directory: the second run failed"; return 1; }
   [[ $(podman exec "$name" sha256sum "$ca") == "$before" ]] || { echo "FAIL directory: another authority"; return 1; }
+  # Its settings changed: skipped once, since another role had brought the app's handlers along with its own `when`.
+  [[ $(podman exec "$name" systemctl show qpbx -p ActiveEnterTimestampMonotonic --value) != "$started" ]] ||
+    { echo "FAIL directory: the app was not restarted"; return 1; }
   podman exec -i "$name" bash -s portal.pbx.ci.test < "$here/directory.sh" || return 1
 
   # Refused with another role, and with another server beside it, whichever of the two is the directory.

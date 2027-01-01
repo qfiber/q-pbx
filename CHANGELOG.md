@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- An upgrade restarts the app on a server that is only a directory. It installed the new version and went on running the old one until the next restart.
+
 ## [v0.2.0-beta.17] - 2027-01-01
 
 ### Fixed

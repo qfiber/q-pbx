@@ -5,8 +5,7 @@
 # file and the starting primary is written only once.
 - name: Database secrets
   ansible.builtin.include_role:
-    name: qpbx_app
-    tasks_from: secrets
+    name: secrets
 
 - name: Packages
   ansible.builtin.apt:
