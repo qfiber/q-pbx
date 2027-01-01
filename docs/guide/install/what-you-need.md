@@ -70,6 +70,9 @@ Open these towards the server, at your hosting provider or router. Q-PBX sets up
 | TCP 22 | SSH | Your own address only |
 | TCP 25 | Only to send faxes by email | Anywhere |
 
+Another service on the same public address uses a UDP port between 16384 and 32768? Give Q-PBX
+[a smaller range](../../INSTALL.md#the-audio-ports). **Server health** in the platform's portal shows the range in use.
+
 If you also limit traffic **from** the server, allow DNS (53), time (UDP 123), TCP 80 and 443, your mail server's port (often 587), and
 SIP and audio to your phones and carriers on any port.
 

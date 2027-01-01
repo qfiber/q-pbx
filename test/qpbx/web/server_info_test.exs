@@ -90,9 +90,17 @@ defmodule QPBX.Web.ServerInfoTest do
     {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform/health")
     assert has_element?(view, "#server #uptime")
+    refute has_element?(view, "#rtp-ports")
     assert has_element?(view, "#monitor-url", "/health/details")
     token = Application.get_env(:qpbx, :health_token)
     refute html =~ token
     assert view |> element("#show-token") |> render_click() =~ token
+  end
+
+  test "Server health: the audio ports to forward", %{conn: conn, dir: dir} do
+    Application.put_env(:qpbx, ServerInfo, status_dir: dir, rtp_ports: "23000-32768")
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    {:ok, view, _} = live(conn, ~p"/platform/health")
+    assert has_element?(view, "#rtp-ports", "23000-32768")
   end
 end

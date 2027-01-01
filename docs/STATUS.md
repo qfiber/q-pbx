@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 ## Phase 1 goal
 
@@ -2721,6 +2721,9 @@ Kamailio gets its real config.
   role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
 - 2027-01-01: registration trunks may have a login name (`auth_username`) and a SIP domain (`domain`) of their own (#116, a FusionPBX gateway with `auth-username` and `from-domain`).
   The domain goes into the registration, From and P-Asserted-Identity; calls still go to the address. A "+" in the account stays as it is in From. Lab: `carrier-registration.py` 46/46, with a third simulated carrier that wants both (before the change it refused the registration and the calls). Not tried with a real carrier of this kind.
+- 2027-01-01: the UDP ports of calls' audio are two optional installer answers (#119, `QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server sharing its public address with other
+  services. A change is applied by running the installer again, like the other answers; `qpbx upgrade` keeps it. Server health shows the range. Lab: a range too small refused,
+  23000-32768 set on an installed server in FreeSWITCH, nftables and the app, `call-settings.py` 10/10 with every audio port inside it, the playbook run again with the saved settings changing nothing. Not tried in a cell or with UFW.
 
 ## Next
 
