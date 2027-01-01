@@ -2722,6 +2722,8 @@ Kamailio gets its real config.
   the company written in the new cell together with its names on the directory, or not at all; any failure or too long a pause ends the try and the old cell goes on. All
   tables are now compared with one question. Tested in one installation that is directory and cell, with a simulated old cell; not between servers yet. Next: M-4 (address,
   certificate, phones, late records, removal in the old cell), then the lab.
+- 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
+  role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
 
 ## Next
 
