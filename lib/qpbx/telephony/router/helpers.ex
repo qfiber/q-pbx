@@ -122,11 +122,12 @@ defmodule QPBX.Telephony.Router.Helpers do
 
   # A carrier that knows its customer by the From: the account there, the number shown beside it.
   defp account_from(
-         %{auth_mode: "registration", from_account: true, addresses: [first | _]} = trunk,
+         %{auth_mode: "registration", from_account: true} = trunk,
          shown
        ) do
-    host = bracket(first.host)
-    account = URI.encode(trunk.username, &URI.char_unreserved?/1)
+    host = bracket(Trunk.domain(trunk))
+    # A number's "+" stays: a carrier may compare the text.
+    account = URI.encode(trunk.username, &(URI.char_unreserved?(&1) or &1 == ?+))
 
     %{
       "sip_invite_from_uri" => "<sip:#{account}@#{host}>",
@@ -137,11 +138,11 @@ defmodule QPBX.Telephony.Router.Helpers do
   defp account_from(_trunk, _shown), do: %{}
 
   # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
-  # address: a registration trunk's registrar (the domain it registers in), else the service
+  # address: the domain a registration trunk registers in, else the service
   # address in the trunk's family. None known (no service address set): FreeSWITCH's own.
   # An IPv6 one goes bare: FreeSWITCH adds the brackets itself.
-  def carrier_from(%{auth_mode: "registration", addresses: [first | _]}),
-    do: %{"sip_invite_domain" => first.host}
+  def carrier_from(%{auth_mode: "registration"} = trunk),
+    do: %{"sip_invite_domain" => Trunk.domain(trunk)}
 
   def carrier_from(trunk), do: trunk |> Trunk.ipv6?() |> own_host()
 

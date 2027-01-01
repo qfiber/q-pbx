@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""#16 and #106 lab check: carriers Q-PBX registers with, as strict as voip.ms (`lab/tools/strict_carrier.py`),
-one over UDP and one over TLS with SRTP, on the lab server's own loopback addresses.
+"""#16, #106 and #116 lab check: carriers Q-PBX registers with, as strict as voip.ms (`lab/tools/strict_carrier.py`),
+one over UDP, one over TLS with SRTP, and one that knows its customer by a number at a domain that is not its address, with
+another login, on the lab server's own loopback addresses.
 
 With each: registered (over TLS with a TLS Contact), a call out accepted (a higher CSeq after the challenge, the
 account in From, the caller ID in P-Asserted-Identity), audio both ways, hung up by either side, a busy one, a
@@ -22,9 +23,10 @@ from qpbx_lab import RUN, check, results  # noqa: E402
 
 SSH = lab.ssh_to(sys.argv[1])
 SLUG, HOST, ACCOUNT, PASSWORD = f"strict-{RUN}", "strict.lab.test", f"1000_{RUN}", os.urandom(8).hex()
-UDP, TLS, DIR = ("127.0.0.91", 5570), ("127.0.0.92", 5571), "/tmp/qpbx-strict"
-DIDS = {"udp": "+97248009116", "tls": "+97248009117"}
-CALLED = {"udp": "0501230016", "tls": "0521230106"}
+UDP, TLS, IMS, DIR = ("127.0.0.91", 5570), ("127.0.0.92", 5571), ("127.0.0.94", 5572), "/tmp/qpbx-strict"
+DIDS = {"udp": "+97248009116", "tls": "+97248009117", "ims": "+97248009118"}
+CALLED = {"udp": "0501230016", "tls": "0521230106", "ims": "0541230116"}
+NUMBER, DOMAIN = "+15550100116", "ims.strict.test"  # the domain in no DNS
 
 
 def app(code):
@@ -56,8 +58,8 @@ def install():
                               f"echo '{TLS[0]} {HOST}' | sudo tee -a /etc/hosts >/dev/null"], input=tar, check=True)
 
 
-def carrier(at, transport):
-    p = subprocess.Popen(SSH + [f"cd {DIR} && exec python3 -u strict_carrier.py {at[0]} {at[1]} {ACCOUNT} {PASSWORD} {transport}"],
+def carrier(at, transport, account=ACCOUNT, more=""):
+    p = subprocess.Popen(SSH + [f"cd {DIR} && exec python3 -u strict_carrier.py {at[0]} {at[1]} {account} {PASSWORD} {transport} {more}"],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def do(**cmd):
@@ -83,7 +85,7 @@ def audio(ua, do, dialog, name, secure):
 
 
 def with_carrier(ua, do, kind):
-    secure, number = kind == "tls", CALLED[kind]
+    secure, number, account = kind == "tls", CALLED[kind], f"{NUMBER}@{DOMAIN}>" if kind == "ims" else f"{ACCOUNT}@"
     r = ua(cmd="call", **{"from": "p101"}, to=number, hold=True, wait=12)
     invite = do(cmd="invite")["invite"] or ""
     check(f"{kind}: a call out is answered", r["status"] == "200", r["status"])
@@ -92,7 +94,7 @@ def with_carrier(ua, do, kind):
         return
     asserted = [ln for ln in invite.split("\r\n") if ln.startswith(("P-Asserted-Identity", "From"))]
     check(f"{kind}: the account in From, the caller ID in P-Asserted-Identity",
-          any(ln.startswith("From") and f"sip:{ACCOUNT}@" in ln for ln in asserted)
+          any(ln.startswith("From") and f"sip:{account}" in ln for ln in asserted)
           and any(ln.startswith("P-A") and DIDS["udp"] in ln for ln in asserted), asserted)
     audio(ua, do, r["dialog"], kind, secure)
     ua(cmd="bye", dialog=r["dialog"])
@@ -139,7 +141,9 @@ s = Core.scope_for(u)
 {{:ok, _, pw}} = Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
 {{:ok, u1}} = Core.create_trunk(p, %{{name: "{SLUG}-udp"{trunk}, addresses: [%{{host: "{UDP[0]}", port: {UDP[1]}}}]}}, a)
 {{:ok, t1}} = Core.create_trunk(p, %{{name: "{SLUG}-tls"{trunk}, srtp: true, addresses: [%{{host: "{HOST}", port: {TLS[1]}, transport: "tls"}}]}}, a)
-for {{tr, prefix, did}} <- [{{u1, "+97250", "{DIDS['udp']}"}}, {{t1, "+97252", "{DIDS['tls']}"}}] do
+{{:ok, i1}} = Core.create_trunk(p, %{{name: "{SLUG}-ims", auth_mode: "registration", username: "{NUMBER}", auth_username: "{NUMBER}@{DOMAIN}", domain: "{DOMAIN}",
+  password: "{PASSWORD}", from_account: true, addresses: [%{{host: "{IMS[0]}", port: {IMS[1]}}}]}}, a)
+for {{tr, prefix, did}} <- [{{u1, "+97250", "{DIDS['udp']}"}}, {{t1, "+97252", "{DIDS['tls']}"}}, {{i1, "+97254", "{DIDS['ims']}"}}] do
   {{:ok, _}} = Core.create_route(s, %{{name: tr.name, prefixes: [prefix], destination_class: "mobile", trunk_ids: [tr.id]}}, a)
   {{:ok, d}} = Core.create_did(p, %{{number: did, trunk_id: tr.id, tenant_id: t.id}}, a)
   {{:ok, _}} = Core.set_did_destination(s, d, %{{destination_type: "extension", destination_id: e.id}}, a)
@@ -148,23 +152,27 @@ IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw}}))
 ''')
     udp, p1 = carrier(UDP, "udp")
     tls, p2 = carrier(TLS, "tls")
+    ims, p4 = carrier(IMS, "udp", NUMBER, f"{NUMBER}@{DOMAIN} {DOMAIN}")
     ua, p3 = lab.sipua(SSH)
-    agents = [p1, p2, p3]
-    udp(cmd="mode", from_account=True)
+    agents = [p1, p2, p4, p3]
+    udp(cmd="mode", from_account=True), ims(cmd="mode", from_account=True)
     tls(cmd="mode", from_account=True, srtp=True)
     # Kamailio registers on a timer, up to 30 s after the trunk was made.
     until = time.time() + 75
-    while time.time() < until and not (udp(cmd="contact")["contact"] and tls(cmd="contact")["contact"]):
+    while time.time() < until and not all(c(cmd="contact")["contact"] for c in (udp, tls, ims)):
         time.sleep(1)
     c = udp(cmd="contact")["contact"]
     check("udp: registered", c, c)
+    c = ims(cmd="contact")["contact"]
+    check("ims: registered, the number at its domain with its own login", c, c or ims(cmd="seen"))
     c = tls(cmd="contact")["contact"] or ""
     check("tls: registered, to be called over TLS", c.endswith(":5061;transport=tls"), c)
     r = ua(cmd="phone", name="p101", ip="127.0.0.93", user="101", domain=S["domain"], password=S["pw"], mode="answer")
     check("the phone registers", r["status"] == "200", r["status"])
-    udp(cmd="seen"), tls(cmd="seen")
+    udp(cmd="seen"), tls(cmd="seen"), ims(cmd="seen")
     with_carrier(ua, udp, "udp")
     with_carrier(ua, tls, "tls")
+    with_carrier(ua, ims, "ims")
 finally:
     for a in agents:
         a.stdin.close()

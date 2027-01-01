@@ -28,6 +28,10 @@ defmodule QPBX.Core.Trunk do
     field :auth_mode, :string
     field :username, :string
     field :password, QPBX.Core.Encrypted.Binary, redact: true
+
+    # Registration trunks: the login, nil: the username; the account's domain, nil: the first address.
+    field :auth_username, :string
+    field :domain, :string
     # Registration trunks: the account in From, the caller ID in P-Asserted-Identity.
     field :from_account, :boolean, default: false
     # Calls to the carrier require SRTP; its keys travel in the SIP, so TLS only.
@@ -51,10 +55,15 @@ defmodule QPBX.Core.Trunk do
     trunk
     |> cast(
       attrs,
-      ~w(name auth_mode username password codecs fax_mode ecm max_channels
+      ~w(name auth_mode username auth_username domain password codecs fax_mode ecm max_channels
                       caller_id_mode default_caller_id enabled emergency_location from_account srtp)a
     )
     |> validate_required([:name, :auth_mode])
+    |> validate_length(:auth_username, max: 255)
+    # It goes into a quoted SIP header.
+    |> validate_format(:auth_username, ~r/\A[^\s"\\[:cntrl:]]+\z/u)
+    |> update_change(:domain, &(&1 && String.trim(&1)))
+    |> validate_change(:domain, &TrunkAddress.validate_host/2)
     |> validate_length(:name, max: 100)
     |> validate_inclusion(:auth_mode, @auth_modes)
     |> validate_subset(:codecs, @codecs)
@@ -75,6 +84,11 @@ defmodule QPBX.Core.Trunk do
     |> validate_one_family()
     |> validate_srtp()
   end
+
+  @doc "The SIP domain of a registration trunk's account, an IPv6 address without brackets."
+  @spec domain(map()) :: String.t()
+  def domain(%{addresses: [_ | _] = addresses} = trunk),
+    do: Map.get(trunk, :domain) || Enum.min_by(addresses, &Map.get(&1, :priority, 1)).host
 
   @doc """
   An IPv6 carrier: its addresses are IPv6 addresses (a trunk is one family, so failing over

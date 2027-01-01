@@ -2718,6 +2718,8 @@ Kamailio gets its real config.
   37/37 with the fix, the audio converted between Opus and PCMU. Not tried with the Yealink itself, nor ring groups, queues and paging, which dial phones the same way.
 - 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
   role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
+- 2027-01-01: registration trunks may have a login name (`auth_username`) and a SIP domain (`domain`) of their own (#116, a FusionPBX gateway with `auth-username` and `from-domain`).
+  The domain goes into the registration, From and P-Asserted-Identity; calls still go to the address. A "+" in the account stays as it is in From. Lab: `carrier-registration.py` 46/46, with a third simulated carrier that wants both (before the change it refused the registration and the calls). Not tried with a real carrier of this kind.
 
 ## Next
 
