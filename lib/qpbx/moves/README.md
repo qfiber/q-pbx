@@ -20,7 +20,7 @@ copy goes. The directory's pages do it (`web/live/cells/`), through `start_move/
 - `Arrival.write/2` makes the company of the rows, all or nothing, in one transaction. `trunks`: the old cell's own trunks to the ones
   here. `{:error, {why, what}}`: `:not_this_company`, `:no_trunk`, `:refused` (table and the database's code, never the row), `:not_accepted` (table and column).
 - `Accept`, in the same transaction: a broken or hostile old cell harms only the company it hands over. Every foreign key leads to the company's own rows (found in the catalog, so a
-  new table is covered); no passkey, key or discount of an admin or reseller; its address, domain, trunks and firewall entries as the forms take them. The directory then hands over only
+  new table is covered); no passkey, key or discount of an admin or reseller; its address, domain, trunks, AI voice agents and firewall entries as the forms take them, and so every number, login, file format and time zone that call control puts into a FreeSWITCH command, since all companies share the media servers (a new such column: a row in `Core.ArrivalCheck`). What was sent about the company to the platform's own recipients and webhooks does not go along. The directory then hands over only
   while every name written (`Core.tenant_name_digests/1`) was the company's in the old cell.
 
 **What is outside its rows:**

@@ -141,7 +141,7 @@ ${json("QPBX.Repo.get!(QPBX.Core.Device, d.id).prov_secret")}`);
   if (!sure.includes(co.domain)) throw new Error("no certificate (a restarted Pebble knows no account of before): " + moves().said.certificate);
   await until(() => { move = moves(); return move.said.certificate === "issued" && move.said.dns?.length; });
   check("the directory hears of it, and that the address still leads to a", move.said.certificate === "issued" && move.said.dns.length === 2 && move.said.dns.every((d) => !d.here && d.addresses[0] === a.ip), JSON.stringify(move.said.dns));
-  check("the page names the records, still to cell a, and lets it be switched", (await shows("#dns-records", new RegExp(co.domain + ".*" + a.host + ".*" + a.ip.replaceAll(".", "\\."), "s"))) && !(await admin.$("#in-the-way")) && !(await admin.$("#switch-form button[disabled]")), await text(admin, "#dns-records"));
+  check("the page names the records, still to cell a, and lets it be switched", (await shows("#dns-records", new RegExp(co.domain + ".*" + a.host + ".*" + a.ip.replaceAll(".", "\\."), "s"))) && (await until(async () => !(await admin.$("#in-the-way")) && !(await admin.$("#switch-form button[disabled]")), 15)), await text(admin, "#dns-records"));
   await picture(admin, "prepared", at_move);
   const short = register(a, "3600");
   check("phones are now asked to register every minute", / 200 .*\n3600$/s.test(long) && / 200 .*\n60$/s.test(short), [long, short].join(" | ").replace(/\n/g, " "));

@@ -139,6 +139,14 @@ defmodule QPBX.Moves.Switch do
   @doc "In the new cell: it is switched, but the answer was lost, or this cell stopped before the commit."
   @spec arrive(Move.t()) :: :ok | {:error, String.t()}
   def arrive(move) do
+    # A cell that has it and forgot the move, having left the directory and joined again.
+    case Core.get_tenant(move.organization_id) do
+      %{moved_to: nil, moving_at: nil} -> Arrival.settle(move)
+      _ -> fetch_and_write(move)
+    end
+  end
+
+  defp fetch_and_write(move) do
     # Restored from a backup of before, this cell does not have it: the old one still does.
     with :ok <- if(move.copied_try == move.try, do: :ok, else: copy(move)),
          {:error, {_, _} = refused} <- write(move, fn -> :ok end),

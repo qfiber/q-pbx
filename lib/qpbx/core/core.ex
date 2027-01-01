@@ -702,6 +702,10 @@ defmodule QPBX.Core do
   defdelegate tenant_name_digests(id), to: QPBX.Core.Reservations, as: :digests
   defdelegate name_digest(name), to: QPBX.Core.Reservations, as: :digest
 
+  @doc "As `check_arrival/1`, only the texts that reach a command: for records that come later."
+  @spec check_arrival_texts(String.t()) :: :ok | {:error, String.t()}
+  defdelegate check_arrival_texts(id), to: QPBX.Core.ArrivalCheck, as: :texts
+
   @doc "In the new cell: in the transaction that wrote it, and after the commit."
   defdelegate tenant_arrived(id), to: QPBX.Core.Moving, as: :arrived
   defdelegate announce_arrival(id), to: QPBX.Core.Moving, as: :announce

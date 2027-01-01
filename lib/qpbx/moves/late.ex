@@ -77,14 +77,32 @@ defmodule QPBX.Moves.Late do
 
     with {:ok, %{"rows" => %{} = rows, "until" => until}} <-
            Prepare.ask(move, "late", %{since: since}),
-         # Deleted here since: nothing of it is taken, and the old cell hears that it may go there too.
-         rows = if(Core.get_tenant(move.organization_id), do: rows, else: %{}),
+         {:ok, rows} <- wanted(move, rows),
          :ok <- keep(move, rows),
          :ok <- if(rows?(rows), do: Prepare.files(move), else: :ok) do
       write(move, until)
     else
       {:error, text} when is_binary(text) -> {:error, text}
       _ -> {:error, "unexpected answer"}
+    end
+  end
+
+  # Deleted here since: nothing of it is taken, nor kept from a fetch before, and the old cell hears
+  # that it may go there too.
+  defp wanted(move, rows) do
+    if Core.get_tenant(move.organization_id) do
+      # Each comes again whole after a fetch that failed, perhaps changed.
+      query!("DELETE FROM move_rows WHERE move_id = $1", [uuid(move.id)])
+      {:ok, rows}
+    else
+      :ok = Arrival.forget_all(move)
+
+      if Arrival.files_left?(move, :own) do
+        {:error, "a file could not be removed from this cell"}
+      else
+        :ok = Arrival.clear(move)
+        {:ok, %{}}
+      end
     end
   end
 
@@ -128,9 +146,12 @@ defmodule QPBX.Moves.Late do
 
   defp write(move, until) do
     Repo.transaction(fn ->
-      case Arrival.write_some(move, Enum.map(@tables, &elem(&1, 0))) do
-        :ok -> noted(move, until)
+      with :ok <- Arrival.write_some(move, Enum.map(@tables, &elem(&1, 0))),
+           :ok <- Core.check_arrival_texts(move.organization_id) do
+        noted(move, until)
+      else
         {:error, {why, what}} -> Repo.rollback("late records: #{why}, #{what}")
+        {:error, what} -> Repo.rollback("late records: not accepted, #{what}")
       end
     end)
     |> then(fn result -> with {:ok, :ok} <- result, do: :ok end)

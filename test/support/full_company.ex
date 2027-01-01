@@ -35,6 +35,13 @@ defmodule QPBX.FullCompany do
       "priority" => 1,
       "weight" => 1
     },
+    "voice_agents" => %{
+      "sip_user" => "agent",
+      "host" => "agent.example.test",
+      "port" => 5061,
+      "transport" => "tls",
+      "answer_seconds" => 15
+    },
     "api_keys" => %{"reseller_id" => nil},
     "billing_discounts" => %{"reseller_id" => nil},
     "firewall_entries" => %{
@@ -45,6 +52,10 @@ defmodule QPBX.FullCompany do
       "family" => "v4"
     }
   }
+
+  # Texts that the new cell takes only as what may be dialled (`QPBX.Core.ArrivalCheck`).
+  @dialled ~w(number code external_caller_id forward_always forward_busy forward_no_answer follow_me_numbers callback_key
+              callback_from add_prefix country_code national_prefix area_code international_prefixes outside_prefix)
 
   @doc "The company; `with:` columns set to a value (`{table, column} => value`), such as a trunk of the cell's own."
   def make(opts \\ []) do
@@ -80,7 +91,7 @@ defmodule QPBX.FullCompany do
     secrets = Map.new(table.secrets, &{&1, hex(Vault.encrypt!("secret of #{table.name}.#{&1}"))})
 
     row =
-      for([column, type, _] <- columns(table.name), into: %{}, do: {column, value(type)})
+      for([column, type, _] <- columns(table.name), into: %{}, do: {column, value(column, type)})
       |> Map.merge(links)
       |> Map.merge(files)
       |> Map.merge(secrets)
@@ -104,6 +115,20 @@ defmodule QPBX.FullCompany do
     do: "SELECT key FROM destination_classes LIMIT 1" |> sql!([]) |> List.first() |> List.first()
 
   defp linked(target, ids), do: ids[target]
+
+  defp value(column, "_varchar") when column in @dialled,
+    do: [value("number", "varchar"), value("number", "varchar")]
+
+  defp value("format", "varchar"), do: "wav"
+  defp value("username", "varchar"), do: "login-#{System.unique_integer([:positive])}"
+
+  defp value(column, "varchar" = type) do
+    if column in @dialled or String.ends_with?(column, "_number"),
+      do: "+97#{System.unique_integer([:positive])}",
+      else: value(type)
+  end
+
+  defp value(_column, type), do: value(type)
 
   defp value("uuid"), do: Ecto.UUID.generate()
   defp value("bool"), do: true

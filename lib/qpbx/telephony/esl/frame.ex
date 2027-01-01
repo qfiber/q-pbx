@@ -53,8 +53,10 @@ defmodule QPBX.Telephony.ESL.Frame do
 
   defp body(_headers, body), do: body
 
-  @doc "A command: its first line and optional extra header lines, ended by a blank line."
+  @doc "A command: its first line and optional extra header lines, ended by a blank line. A line break inside one would begin another command: a space."
   def command(line, headers \\ []) do
-    [line, "\n", Enum.map(headers, fn {k, v} -> [k, ": ", v, "\n"] end), "\n"]
+    [line(line), "\n", Enum.map(headers, fn {k, v} -> [k, ": ", line(v), "\n"] end), "\n"]
   end
+
+  defp line(text), do: String.replace(text, ["\r", "\n", <<0>>], " ")
 end

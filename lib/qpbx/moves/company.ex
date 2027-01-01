@@ -23,7 +23,7 @@ defmodule QPBX.Moves.Company do
   @spec buckets(String.t(), Tables.table()) :: buckets()
   def buckets(tenant_id, table) do
     in_company(tenant_id, fn ->
-      digests("SELECT #{row(table)}::text AS r FROM \"#{table.name}\" t WHERE #{ours(table)}", [
+      digests("SELECT #{row(table)}::text AS r FROM \"#{table.name}\" t WHERE #{goes(table)}", [
         uuid(tenant_id)
       ])
     end)
@@ -49,7 +49,7 @@ defmodule QPBX.Moves.Company do
 
     sql =
       "SELECT #{Enum.join(columns, ", ")} FROM \"#{table.name}\" t " <>
-        "WHERE #{ours(table)} AND left(md5(#{row(table)}::text), 3) = ANY($2)"
+        "WHERE #{goes(table)} AND left(md5(#{row(table)}::text), 3) = ANY($2)"
 
     in_company(tenant_id, fn ->
       for row <- query!(sql, [uuid(tenant_id), buckets]), do: line(table, row)
@@ -149,6 +149,14 @@ defmodule QPBX.Moves.Company do
     do:
       "(" <>
         Enum.reduce(table.secrets ++ table.numbered, "to_jsonb(t)", &"#{&2} - '#{&1}'") <> ")"
+
+  # Not what was sent about it to the platform's own recipients and webhooks, which stay.
+  defp goes(%{name: "notifications"} = table),
+    do:
+      ours(table) <>
+        " AND (alert_channel_id IS NULL OR EXISTS (SELECT FROM alert_channels c WHERE c.id = t.alert_channel_id AND c.tenant_id = $1))"
+
+  defp goes(table), do: ours(table)
 
   @doc "The condition on a table's rows, the company being `$1`."
   def ours(%{name: "tenants"}), do: "id = $1"

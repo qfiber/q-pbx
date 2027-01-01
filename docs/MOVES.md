@@ -1,8 +1,8 @@
 # Moving a company to another cell (#10)
 
-**Approved 2026-12-31. Built (`lib/qpbx/moves/README.md`), M-1 to M-5: a company fetched by the new cell while it works in the old one, then paused and
-switched, with its certificate, phones and passkeys, and the old copy removed, by the directory's pages ([guide](guide/platform/move-an-organization.md)). The review of
-the whole and the done-when (M-6) are left.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built (`lib/qpbx/moves/README.md`), M-1 to M-6: a company fetched by the new cell while it works in the old one, then paused and
+switched, with its certificate, phones and passkeys, and the old copy removed, by the directory's pages ([guide](guide/platform/move-an-organization.md)). The
+whole was reviewed, and moved in the lab while lines were cut and servers stopped (`lab/done-when/directory-move-faults.mjs`).** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
 A platform admin starts a move on the directory, on the company's row: **Move**. Both cells are in the same

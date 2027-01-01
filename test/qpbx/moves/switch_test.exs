@@ -312,7 +312,8 @@ defmodule QPBX.Moves.SwitchTest do
     {:ok, _} = Directory.switch_move(id, %{}, @actor)
     says(there, id, prepared(%{"ready" => 2}))
     says(here, id, %{"trunks" => [], "ready" => 2})
-    assert :ok = Directory.move_over(there, id, 2, digests.(org))
+    # One sent twice, as by two ports of one adapter, is one name.
+    assert :ok = Directory.move_over(there, id, 2, digests.(org) ++ digests.(org))
   end
 
   describe "the old cell" do
@@ -794,6 +795,14 @@ defmodule QPBX.Moves.SwitchTest do
         ]).rows
       end
 
+      # Nor what a form here would not take.
+      sends = fn lines -> Agent.update(c.agent, &put_in(&1, [:late, "voicemails"], lines)) end
+      sends.([line.(Map.put(new, "format", "${system}"))])
+
+      assert {:error, "late records: not accepted, voicemails.format"} = Prepare.step(move)
+      assert count.() == [[1]]
+      sends.([line.(new), line.(orphan)])
+
       assert :ok = Prepare.step(move)
       assert count.() == [[2]]
       assert QPBX.Storage.get(new["file_key"]) == {:ok, "hello"}
@@ -803,6 +812,25 @@ defmodule QPBX.Moves.SwitchTest do
       assert :ok = Prepare.step(Repo.reload!(move))
       assert %{late_until: %DateTime{}, error: nil} = Repo.reload!(move)
       assert count.() == [[0]]
+
+      # Also what a fetch that was cut off had kept aside.
+      Repo.query!(
+        "INSERT INTO move_rows (move_id, table_name, bucket, row, more) VALUES ($1, 'voicemails', 'abc', $2, '{}')",
+        [Ecto.UUID.dump!(move.id), Jason.decode!(line.(new)["row"])]
+      )
+
+      Repo.update_all(Move, set: [late_until: nil])
+      assert :ok = Prepare.step(Repo.reload!(move))
+      assert %{late_until: %DateTime{}, error: nil} = Repo.reload!(move)
+    end
+
+    test "goes on with it after it forgot the move, having joined again", c do
+      assert :ok = enter(held(c), c)
+      Repo.delete_all(Move)
+      assert %{state: "moved", arrived_at: nil} = move = look()
+      assert :ok = Prepare.step(move)
+      assert %{arrived_at: %DateTime{}, error: nil} = Repo.reload!(move)
+      assert Core.get_tenant(c.tenant.id)
     end
 
     test "does not fetch it again while its old copy here is being removed", c do

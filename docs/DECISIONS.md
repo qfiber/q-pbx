@@ -4,7 +4,7 @@ Newest first. Each entry: date, what, why, alternatives rejected.
 
 ## 2027-01-01: The new cell checks a moved company, and a copy goes before the next move (#10, M-6)
 
-- **What:** the new cell takes a moving company only when every foreign key leads to the company's own rows and its address, domain, trunks and firewall entries are as the forms take them; the directory hands over only names that were the company's in the old cell. A company goes on to a third cell only once the one before has removed its copy.
+- **What:** the new cell takes a moving company only when every foreign key leads to the company's own rows and its address, domain, trunks, firewall entries and every text that reaches a FreeSWITCH command are as the forms take them; the directory hands over only names that were the company's in the old cell. A company goes on to a third cell only once the one before has removed its copy.
 - **Why:** row-level security and unique indexes do not stop a row of the company that points at another's, such as an address on the platform's trunk. With two old copies the first cell was told of neither its removal nor its late records.
 - **Rejected:** trusting the cells of one directory (one that is broken into would reach all); keeping several copies and passing late records on from cell to cell.
 

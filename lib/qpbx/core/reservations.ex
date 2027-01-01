@@ -171,7 +171,9 @@ defmodule QPBX.Core.Reservations do
 
   @doc "All names of a company here, each as `digest/1`."
   @spec digests(String.t()) :: [String.t()]
-  def digests(tenant_id), do: {:organization, tenant_id} |> entries() |> Enum.map(&digest/1)
+  def digests(tenant_id),
+    # The ports of one device share its MAC.
+    do: {:organization, tenant_id} |> entries() |> Enum.map(&digest/1) |> Enum.uniq()
 
   @doc "A name in 16 characters, to compare many in one request."
   # shortcut: a request to the directory takes 1 MB, some 50,000 names of one company; ask in parts when one has more.

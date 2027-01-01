@@ -287,7 +287,18 @@ defmodule QPBX.Moves.CompanyTest do
           {"trunks", %{"auth_username" => "a\"b"}, "trunks"},
           {"tenants", %{"sip_domain" => portal}, "tenants.sip_domain"},
           {"tenants", %{"custom_domain" => neighbour.sip_domain}, "tenants.custom_domain"},
-          {"tenants", %{"custom_domain" => "x; rm"}, "tenants.custom_domain"}
+          {"tenants", %{"custom_domain" => "x; rm"}, "tenants.custom_domain"},
+          {"tenants", %{"timezone" => "${system(id)}"}, "tenants.timezone"},
+          {"sip_credentials", %{"username" => "x\n\nbgapi system id\n\n"},
+           "sip_credentials.username"},
+          {"sip_credentials", %{"username" => "x\n"}, "sip_credentials.username"},
+          {"extensions", %{"forward_always" => "1&system(id)"}, "extensions.forward_always"},
+          {"extensions", %{"follow_me_numbers" => ["102", "${x}"]},
+           "extensions.follow_me_numbers"},
+          {"ring_groups", %{"members" => [%{"type" => "external", "number" => "1,2"}]},
+           "ring_groups.members"},
+          {"recordings", %{"format" => "../x"}, "recordings.format"},
+          {"voice_agents", %{"sip_user" => "a@b"}, "voice_agents"}
         ] do
       move = move(tenant.id, "https://old.example.test")
       put(move, update_in(copy.rows[table], fn [line | _] -> [with_changes(line, changes)] end))
@@ -331,6 +342,27 @@ defmodule QPBX.Moves.CompanyTest do
     json = row |> Jason.decode!() |> Map.merge(changes)
     [[text]] = Repo.query!("SELECT $1::jsonb::text", [json]).rows
     %{line | "row" => text}
+  end
+
+  test "what was sent about it to the platform's own recipients stays" do
+    tenant = FullCompany.make()
+    {:ok, notifications} = Tables.fetch("notifications")
+    own = Company.buckets(tenant.id, notifications)
+    channel = Ecto.UUID.generate()
+
+    Repo.query!(
+      "INSERT INTO alert_channels SELECT (jsonb_populate_record(c, jsonb_build_object('id', $2::text, 'tenant_id', NULL))).* FROM alert_channels c WHERE tenant_id = $1",
+      [uuid(tenant.id), channel]
+    )
+
+    Repo.query!(
+      "INSERT INTO notifications SELECT (jsonb_populate_record(n, jsonb_build_object('id', gen_random_uuid(), 'alert_channel_id', $2::text, 'ack_token_hash', NULL))).* FROM notifications n WHERE tenant_id = $1",
+      [uuid(tenant.id), channel]
+    )
+
+    assert [[2]] = column("notifications", "count(*)", tenant.id)
+    assert Company.buckets(tenant.id, notifications) == own
+    assert [_] = Company.rows(tenant.id, notifications, Map.keys(own))
   end
 
   test "files of a company that is here are not removed with a move that is over" do

@@ -2758,6 +2758,11 @@ Kamailio gets its real config.
 - 2027-01-01: moving a company between cells (#10), M-6, first part: one bug and one security review of the whole, and their findings fixed with tests. The new cell checks every
   row it is handed (`QPBX.Moves.Accept`), the directory only hands over names that were the company's; a copy goes before the next move to a third cell, and stays when the new cell lost the
   company again; an interrupted removal goes on; messages stored during the pause follow; a cancelled move's files go beside the other moves; the old cell tells the company nothing more. Next: the lab check with faults.
+- 2027-01-01: moving a company between cells (#10), M-6, second part: the fixes looked at once more, and what that found fixed with tests: a company with two ports of one adapter, or an alert
+  sent to the platform's own recipients, could not move; every text that reaches a FreeSWITCH command is checked in the new cell, late records too, and a line break cannot begin another command;
+  late records go on after a cell joined again, after a fetch that was cut off, and for a company deleted meanwhile. New lab check `lab/done-when/directory-move-faults.mjs` (line cut, each cell
+  and the directory stopped or killed at each step, there and back) 22 of 22, and `directory-move.mjs` 39 of 39, both on the build
+  with these fixes. By tests only: the two ports of one adapter, the alert to the platform's recipients, a cell that joined again. M-6 is done; #10 waits for its branch to be merged.
 
 ## Next
 

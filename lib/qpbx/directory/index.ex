@@ -207,7 +207,7 @@ defmodule QPBX.Directory.Index do
         {:error, :not_there}
 
       # What the old cell made up for it, another's number for example.
-      digests -- Enum.map(Repo.all(names), &Core.name_digest/1) != [] ->
+      Enum.uniq(digests) -- Enum.map(Repo.all(names), &Core.name_digest/1) != [] ->
         {:error, :not_its_own}
 
       held + Repo.aggregate(names, :count) > Core.platform_limits().directory_names_per_cell ->
