@@ -2,13 +2,14 @@ defmodule QPBX.Moves.Switch do
   @moduledoc """
   A cell's part in the switch, as the directory's row says each time (`QPBX.Directory.MoveSwitch`); `QPBX.Moves.Follow` calls it.
 
-  In the old cell: the company is paused for as long as a try says so, resumed when none does, and gone once it is switched.
+  In the old cell: the company is paused for as long as a try says so, resumed when none does, and gone once it is switched; its phones
+  are told, and when the directory says so its copy is removed.
   In the new one: the last changes, then the company and, before the commit, its names, so that either both are here or neither.
   """
   require Logger
   import Ecto.Query
-  alias QPBX.{Core, Directory, Integrations, Telephony}
-  alias QPBX.Moves.{Arrival, Move, Prepare}
+  alias QPBX.{Core, Directory, Integrations, Provisioning, Telephony}
+  alias QPBX.Moves.{Arrival, Check, Late, Move, Prepare}
   alias QPBX.Repo
 
   # From the pause on: a call that ended just before it still writes its record, recording and message.
@@ -17,7 +18,7 @@ defmodule QPBX.Moves.Switch do
   @doc "In the old cell, all the moves out of it."
   @spec leave([Move.t()]) :: :ok
   def leave(moves) do
-    for %{state: "moved"} = m <- moves, do: Core.tenant_gone(m.organization_id, m.peer)
+    for %{state: "moved"} = m <- moves, not back_again?(m), do: gone(m)
     trying = for %{state: "moving", hold: true} = m <- moves, do: m
     Enum.each(trying, &pause/1)
 
@@ -25,6 +26,50 @@ defmodule QPBX.Moves.Switch do
         do: Core.resume_tenant_here(id)
 
     :ok
+  end
+
+  # Come back from there since: the directory's answer may be older than that.
+  defp back_again?(%{organization_id: id, inserted_at: at}) do
+    Repo.exists?(
+      from m in Move,
+        where: m.organization_id == ^id and m.role == "in" and not is_nil(m.arrived_at),
+        where: m.inserted_at >= ^at
+    )
+  end
+
+  defp gone(%{organization_id: id} = move) do
+    case Core.get_tenant(id) do
+      %{moved_to: nil} ->
+        Core.tenant_gone(id, move.peer, move.peer_address)
+        # Those of its phones that fetch their settings: they get the new cell's portal in them.
+        in_background({:phones, id}, phones(id))
+
+      %{} = tenant when move.remove ->
+        if Late.fetched?(move), do: remove(tenant), else: :ok
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp phones(id), do: fn -> Provisioning.provision_all(id) end
+
+  defp remove(%{id: id} = tenant),
+    do: if(Check.quiet?(id), do: in_background({:removal, id}, removal(tenant)), else: :ok)
+
+  defp removal(tenant) do
+    fn ->
+      with {:error, why} <- Telephony.remove_moved_tenant(tenant),
+           do: Logger.error("move: the copy of #{tenant.id} is not removed: #{inspect(why)}")
+    end
+  end
+
+  # Once in the whole cell at a time.
+  defp in_background(name, fun) do
+    {:ok, _} =
+      Task.Supervisor.start_child(QPBX.Moves.Tasks, fn ->
+        if :global.register_name({__MODULE__, name}, self()) == :yes, do: fun.()
+      end)
   end
 
   defp pause(%{try: try, ready_try: try}), do: :ok

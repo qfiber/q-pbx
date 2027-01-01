@@ -16,8 +16,9 @@ defmodule QPBX.Web.Account.AccountLive do
     {:ok,
      socket
      |> assign(page_title: gettext("My account"), totp: nil, codes: nil, confirm: nil)
-     # A browser makes no passkey of the base domain on a domain of a company's own.
-     |> assign(passkeys_here: not Core.custom_domain?(socket.host_uri.host))
+     |> assign(
+       passkeys_here: Core.passkeys_here?(socket.assigns.current_account, socket.host_uri.host)
+     )
      |> assign(directory: directory(socket.assigns.current_account))
      |> assign_sign_in_ip()
      |> forms()

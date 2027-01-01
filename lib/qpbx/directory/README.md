@@ -136,8 +136,8 @@ the process list and in sudo's log; for a first cell the yes too, or `:yes` as s
 `/directory/hand_up` (`part`, `parts`, `hash`, `data`, or nothing to ask only: answers `state` and maybe `refused`; 422 `invalid_request`),
 `/directory/shares` (`shares`: `id`, `calls`, `share`, `grant`, `asking`, `proof`, 500 at most; answers `shares`: `id`, `share`, `grant`, `proof`;
 422 `invalid_request`), `/directory/moves` (`moves`, by `id`: `ready` (the try it did its part of) and `trunks` (`id`, `name`); of those into this cell `rows_total`, `rows_done`, `files_total`, `files_done`,
-`files_missing`, `prepared_at`, `error`, `stands`, `arrived`, of the others `phones`, `carriers`;
-answers `moves`: `id`, `organization`, `role`, `peer`, `state`, `try`, `hold`, and `address`, `trunks` or `certificate`, `end_calls`; 422 `invalid_request`), `/directory/moves/switch` (`move`,
+`files_missing`, `prepared_at`, `error`, `stands`, `arrived`, `certificate`, `dns` (`name`, `here`, `addresses`), `phones` (`online`, `away`), of the others `phones`, `carriers`, `online`, and once switched `calls`, `last_call`, `removed`;
+answers `moves`: `id`, `organization`, `role`, `peer`, `state`, `try`, `hold`, and `address`, `trunks` or `certificate`, `end_calls`, `remove`; 422 `invalid_request`), `/directory/moves/switch` (`move`,
 `try`, or with a `problem` to give up; `done`: false when the try is over), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
@@ -147,7 +147,8 @@ at the directory, ask again; the heartbeat's counts and the shares too).
 or no such header.
 
 **Moves** (`Moves`, table `directory_moves`; `docs/MOVES.md`): `start_move(organization_id, cell_name, actor)`, `cancel_move(id, actor)`, `list_moves()`,
-audited (`directory.move_started`, `directory.move_cancelled`); one company at a time between two cells; a cell's removal ends its moves that are not switched.
+audited (`directory.move_started`, `directory.move_cancelled`); `remove_move_copy(id, actor)` has the old cell remove its copy at once
+(`directory.move_copy_removal`, then `directory.move_copy_removed`), as does starting a move back there; one company at a time between two cells; a cell's removal ends its moves that are not switched.
 `switch_move(id, attrs, actor)` asks for the switch, now or at `begin_at` (`MoveSwitch`, which has the order of it; `directory.move_asked`, `move_began`, `move_not_switched`, `moved`);
 `move_blocked(move)`: what stands in the way. In the new cell `ask_switch(id, try, problem)`. The switch gives the company's index entries to the new cell
 (`Index.hand_over/3`), whose next whole list does not free them before it said that the company `arrived`. `moves_of(cell, said)` answers a cell,

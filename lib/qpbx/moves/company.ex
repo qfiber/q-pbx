@@ -114,10 +114,29 @@ defmodule QPBX.Moves.Company do
         [names]
       )
 
-    # The list as well: a secret or file this release does not know as one.
+    # The list as well: a secret or file this release does not know as one. Not as maps: the order of their keys
+    # changes with a restart.
+    list = for t <- Tables.copied(), do: [t.name, t.secrets, t.files, t.trunk, t.numbered]
+
     :sha256
-    |> :crypto.hash(hash <> inspect(Tables.copied(), limit: :infinity))
+    |> :crypto.hash(hash <> inspect(list, limit: :infinity))
     |> Base.encode16(case: :lower)
+  end
+
+  @doc "In the new cell: its address and its own domain, if any; none before its rows came."
+  @spec domains(QPBX.Moves.Move.t()) :: [String.t()]
+  def domains(%{arrived_at: %DateTime{}, organization_id: id}) do
+    case QPBX.Core.get_tenant(id) do
+      nil -> []
+      t -> Enum.reject([t.sip_domain, t.custom_domain], &is_nil/1)
+    end
+  end
+
+  def domains(move) do
+    "SELECT row ->> 'sip_domain', row ->> 'custom_domain' FROM move_rows WHERE move_id = $1 AND table_name = 'tenants'"
+    |> query!([uuid(move.id)])
+    |> List.flatten()
+    |> Enum.reject(&is_nil/1)
   end
 
   @doc "Runs `fun` under the company's row-level security, in one transaction."

@@ -43,6 +43,7 @@ defmodule QPBX.Core.Tenant do
     # Paused to move to another cell, and the cell it went to (QPBX.Core.Moving).
     field :moving_at, :utc_datetime
     field :moved_to, :string
+    field :moved_address, :string
     # nil: one of the platform's own companies (docs/RESELLERS.md).
     belongs_to :reseller, QPBX.Core.Reseller
     timestamps(type: :utc_datetime)

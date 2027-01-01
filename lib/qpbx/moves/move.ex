@@ -28,6 +28,10 @@ defmodule QPBX.Moves.Move do
     field :copied_try, :integer
     # In the new cell: it is here.
     field :arrived_at, :utc_datetime
+    # In the new cell: the old one's later records until then are here (`QPBX.Moves.Late`).
+    field :late_until, :utc_datetime
+    # In the old cell: its copy is to go.
+    field :remove, :boolean, default: false
     # Of the last or present round in the new cell.
     field :rows_total, :integer, default: 0
     field :rows_done, :integer, default: 0

@@ -45,7 +45,7 @@ defmodule QPBX.Web.TotpController do
   defp render_verify(conn, error) do
     account = conn.assigns.pending
 
-    here? = passkeys_here?(conn)
+    here? = Core.passkeys_here?(account, conn.host)
 
     {conn, passkey} =
       if here? and Core.passkeys?(account) do
@@ -63,10 +63,6 @@ defmodule QPBX.Web.TotpController do
       page_title: gettext("Two-factor authentication")
     )
   end
-
-  # A passkey belongs to the platform's base domain: a browser refuses it on a domain of a
-  # company's or reseller's own.
-  defp passkeys_here?(conn), do: not Core.custom_domain?(conn.host)
 
   ## Enrolment
 
@@ -135,7 +131,9 @@ defmodule QPBX.Web.TotpController do
     uri = Core.totp_uri(account, secret)
 
     {challenge, passkey} =
-      if passkeys_here?(conn), do: Core.passkey_registration(account), else: {nil, nil}
+      if Core.passkeys_here?(account, conn.host),
+        do: Core.passkey_registration(account),
+        else: {nil, nil}
 
     conn
     |> put_session(:passkey_challenge, challenge)

@@ -100,7 +100,11 @@ defmodule QPBX.Web.Platform.LimitsLive do
   defp move do
     {gettext("Moving an organization to another cell"), "hero-truck",
      gettext("Slower leaves more of the line to calls."),
-     move_mbit_per_second: gettext("How fast a cell sends it (Mbit a second)")}
+     [move_mbit_per_second: gettext("How fast a cell sends it (Mbit a second)")] ++
+       if(QPBX.Directory.enabled?(),
+         do: [move_keep_days: gettext("The old cell keeps its copy, locked, for (days)")],
+         else: []
+       )}
   end
 
   defp directory do

@@ -475,6 +475,12 @@ defmodule QPBX.Directory do
   @doc "Ends it, audited, unless it is switched: the new cell removes what it has."
   defdelegate cancel_move(id, actor), to: Moves, as: :cancel
 
+  @doc """
+  Once it runs in the new cell: the old one's copy is removed the next time it asks, not only `move_keep_days` later, audited;
+  while the new cell is not heard of it stays.
+  """
+  defdelegate remove_move_copy(id, actor), to: Moves, as: :remove_copy
+
   @doc "All of them, newest first, with their cells, and how far the new cell is (`said`)."
   defdelegate list_moves(), to: Moves, as: :list
 

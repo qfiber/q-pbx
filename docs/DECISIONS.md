@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: A moved company's certificate comes through the old cell, and the old copy goes when both are quiet (#10, M-4)
+
+**What:** before the switch the new cell asks for the certificate of an address that still leads to the old cell, which sends the authority's question on to it. The old cell has the phones register
+every minute while the company is prepared, and refuses them once it is gone. The new cell asks the old one for records written after the last copy, once a minute, until the copy is removed: after
+some days (a platform limit, 7) or when an admin says so, but only while the new cell is well and the old one wrote no call for 30 minutes. Passkeys go on with the old cell's base domain, on the
+company's address only. Numbers go with the company, never to the old cell's platform.
+**Why:** a certificate asked for after the DNS change leaves phones on TLS without service for minutes, or for hours when it is refused. Registrations of an hour would keep phones away that long. A call can
+end in the old cell after the last copy, and its record is the company's.
+**Rejected:** the old cell's certificate and key handed over (a wildcard is everyone's there); DNS-01 for one name (needs a password for the zone); the old cell sending late records
+(it would need a way into the new one); removal by a date alone (the new cell may be broken that very day).
+
 ## 2026-12-31: The directory's row alone switches a moving company (#10, M-3)
 
 **What:** the move's row on the directory is `preparing`, `moving` (a numbered try) or `moved`; both cells ask for it, every two seconds during a try, and do what it says. The new

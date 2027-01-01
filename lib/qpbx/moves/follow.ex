@@ -6,14 +6,14 @@ defmodule QPBX.Moves.Follow do
   use GenServer, shutdown: :brutal_kill
   require Logger
   import Ecto.Query
-  alias QPBX.{Core, Directory}
+  alias QPBX.{Core, Directory, Events}
   alias QPBX.Moves.{Arrival, Check, Move, Prepare, Switch}
   alias QPBX.Repo
 
   @interval 60_000
   @soon 2_000
   @told ~w(id rows_total rows_done files_total files_done files_missing prepared_at error)a
-  @replaced ~w(peer peer_address peer_certificate state try hold end_calls trunks updated_at)a
+  @replaced ~w(peer peer_address peer_certificate state try hold end_calls trunks remove updated_at)a
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil)
 
@@ -60,7 +60,7 @@ defmodule QPBX.Moves.Follow do
     end
   end
 
-  defp said(%{state: "moved", role: "out"} = m), do: %{id: m.id}
+  defp said(%{state: "moved", role: "out"} = m), do: Map.put(Check.left(m), :id, m.id)
 
   defp said(m) do
     more = if m.role == "in", do: Check.coming(m), else: Check.leaving(m)
@@ -87,15 +87,24 @@ defmodule QPBX.Moves.Follow do
           conflict_target: :id
         )
       end
+
+      unless known, do: phones_differ(m)
     end
 
     for {id, m} <- here, not Enum.any?(moves, &(&1.id == id)) do
       audit("move.ended", m)
       Repo.update_all(from(x in Move, where: x.id == ^id), set: [role: "gone"])
+      phones_differ(m)
     end
 
     :ok
   end
+
+  # Kamailio has the phones of one that leaves register every minute (view `kamailio.domains`).
+  defp phones_differ(%{role: "out", organization_id: id}),
+    do: Events.publish(%Events.TenantsChanged{tenant_id: id, at: DateTime.utc_now()})
+
+  defp phones_differ(_), do: :ok
 
   defp read(%{"id" => id, "organization" => org, "role" => role, "peer" => peer} = said)
        when role in ~w(in out) and is_binary(peer) do
@@ -111,6 +120,7 @@ defmodule QPBX.Moves.Follow do
         try: if(is_integer(said["try"]), do: said["try"], else: 0),
         hold: said["hold"] == true,
         end_calls: said["end_calls"] == true,
+        remove: said["remove"] == true,
         trunks: trunks(said["trunks"])
       }
     else

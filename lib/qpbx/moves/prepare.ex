@@ -7,7 +7,7 @@ defmodule QPBX.Moves.Prepare do
   require Logger
   import Ecto.Query
   alias QPBX.{Core, Directory}
-  alias QPBX.Moves.{Arrival, Company, Move, Switch, Tables}
+  alias QPBX.Moves.{Arrival, Company, Late, Move, Switch, Tables}
   alias QPBX.Repo
 
   # A few seconds at the usual pace. Not less: for each answer the old cell reads the whole table
@@ -34,7 +34,6 @@ defmodule QPBX.Moves.Prepare do
     :ok
   end
 
-  defp due?(%{arrived_at: %DateTime{}}), do: false
   defp due?(%{state: "moved"}), do: true
   defp due?(%{state: "moving"} = m), do: m.hold or m.ready_try != m.try
   defp due?(%{prepared_at: nil}), do: true
@@ -48,7 +47,7 @@ defmodule QPBX.Moves.Prepare do
   end
 
   @doc false
-  def step(%{arrived_at: %DateTime{}}), do: :ok
+  def step(%{arrived_at: %DateTime{}} = move), do: careful(move, &Late.fetch/1)
   def step(%{state: "moved"} = move), do: careful(move, &Switch.arrive/1)
   def step(%{state: "moving", hold: true} = move), do: careful(move, &Switch.enter/1)
 
@@ -167,7 +166,8 @@ defmodule QPBX.Moves.Prepare do
     end
   end
 
-  defp files(move) do
+  @doc false
+  def files(move) do
     %{here: here, wanted: wanted, gone: gone} = Arrival.files(move)
     :ok = Arrival.forget(move, gone)
     note(move, files_total: length(here) + length(wanted), files_done: length(here))
@@ -213,7 +213,8 @@ defmodule QPBX.Moves.Prepare do
     end)
   end
 
-  defp ask(move, question, body) do
+  @doc false
+  def ask(move, question, body) do
     body = Map.merge(body, %{move: move.id, shape: Company.shape()})
 
     with {:error, {_, error}} <-

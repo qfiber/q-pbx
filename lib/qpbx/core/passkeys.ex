@@ -3,7 +3,7 @@ defmodule QPBX.Core.Passkeys do
   Passkeys and security keys (WebAuthn) as a second factor, next to the authenticator app's
   codes and the recovery codes; the password stays the first. `wax_` checks what the browser
   signed. The relying party is the base domain (`:webauthn_rp_id`), so one passkey works on the
-  portal and on every company's own address.
+  portal and on every company's own address (`rp_id/1`; `here?/2`).
 
   A challenge is made here and kept by the web layer (session or LiveView); it is spent in the
   database when used, so a copied cookie cannot bring it back. The browser's origin is the
@@ -26,14 +26,36 @@ defmodule QPBX.Core.Passkeys do
     ResellerAdmin
   }
 
-  alias QPBX.Core.{Sessions, User}
+  alias QPBX.Core.{Sessions, Tenant, User}
   alias QPBX.Repo
 
   @timeout 120
   @algs [-7, -257]
 
-  @doc "The relying party id: the base domain, or the portal's host when it is outside it."
-  def rp_id, do: Application.get_env(:qpbx, :webauthn_rp_id, "localhost")
+  @doc """
+  The relying party id: the base domain, or the portal's host when it is outside it. For people of a company that came from
+  another cell that cell's base domain, which their passkeys were made for.
+  """
+  def rp_id(account),
+    do: from_elsewhere(account) || Application.get_env(:qpbx, :webauthn_rp_id, "localhost")
+
+  @doc """
+  Whether a browser takes the account's passkeys at `host`: not on a domain of a company's or reseller's own; and those of a
+  company that came from another cell only on its address.
+  """
+  @spec here?(struct(), String.t()) :: boolean()
+  def here?(account, host) do
+    if from_elsewhere(account),
+      do: host == Addresses.default_host(account),
+      else: not Addresses.custom?(host)
+  end
+
+  defp from_elsewhere(%User{tenant_id: id}) do
+    base = Tenant |> Repo.get!(id) |> Addresses.base_of()
+    if base != QPBX.Core.sip_base_domain(), do: base
+  end
+
+  defp from_elsewhere(_), do: nil
 
   @doc "Whether the account has a passkey."
   def any?(account), do: Repo.exists?(of(account))
@@ -48,7 +70,7 @@ defmodule QPBX.Core.Passkeys do
   values in base64url). `{challenge, options}`.
   """
   def registration_options(account) do
-    challenge = Wax.new_registration_challenge(challenge_opts(allowed_cose_algs: @algs))
+    challenge = Wax.new_registration_challenge(challenge_opts(account, allowed_cose_algs: @algs))
 
     {challenge,
      %{
@@ -143,7 +165,7 @@ defmodule QPBX.Core.Passkeys do
   `{challenge, options}`.
   """
   def authentication_options(account) do
-    challenge = Wax.new_authentication_challenge(challenge_opts([]))
+    challenge = Wax.new_authentication_challenge(challenge_opts(account, []))
 
     {challenge,
      %{
@@ -284,8 +306,8 @@ defmodule QPBX.Core.Passkeys do
 
   ## Helpers
 
-  defp challenge_opts(opts) do
-    rp = rp_id()
+  defp challenge_opts(account, opts) do
+    rp = rp_id(account)
 
     Keyword.merge(
       [

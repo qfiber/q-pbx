@@ -7,7 +7,7 @@ something changes. Configuration: `ansible/roles/kamailio/templates/kamailio.cfg
 
 | Kamailio module | View | What |
 | --- | --- | --- |
-| htable `domains` | `kamailio.domains` | tenant default and own domain -> tenant id; `alias:<own domain>` -> default domain (realm and location) |
+| htable `domains` | `kamailio.domains` | tenant default and own domain -> tenant id; `alias:<own domain>` -> default domain (realm and location); `moving:<default domain>` -> `out` (it is about to move to another cell: registrations last 60 seconds at most) or `gone` (it is there: REGISTER gets 503 and the connection closes) |
 | htable `credentials` | `kamailio.credentials` | `user@domain` -> HA1 |
 | htable `trunks` | `kamailio.trunks` | edge id -> `trunk id;tenant id;auth mode;registrar URI`, and `reg:<trunk id>` -> edge id |
 | dispatcher | `kamailio.dispatcher` | IP trunks: set = trunk edge id, one destination per address |
@@ -112,6 +112,8 @@ dispatcher's set 0: media servers, drained or not) and "edge_settings"
 (settings), `FirewallChanged` (allow
 lists). Every minute: allow lists (entries expire) and registrations (a restarted Kamailio
 has none). `CallState` (busy lamps), `ConfigChanged` "extensions" and `VoicemailChanged` (voicemail lights).
+**Where a name leads:** `leads_here(name)`: `{true or false, addresses}`, whether its DNS record is this cell's.
+
 **Registered devices:** `registered_devices/0`: `{sip_user, domain}` for every contact in
 Kamailio's location table (`ul.dump brief`; `[]` when Kamailio does not answer), for the
 dashboards. A trunk the monitor reported down that is deleted or disabled is reported up

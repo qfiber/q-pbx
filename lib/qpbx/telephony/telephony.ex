@@ -117,6 +117,8 @@ defmodule QPBX.Telephony do
   tenant, %{files: removed}}`. See `QPBX.Telephony.TenantRemoval`.
   """
   defdelegate delete_tenant(tenant, actor), to: QPBX.Telephony.TenantRemoval, as: :delete
+  @doc "The same for a company that is in another cell now, in the one it left."
+  defdelegate remove_moved_tenant(tenant), to: QPBX.Telephony.TenantRemoval, as: :remove_moved
   defdelegate prompt_audio(scope, id), to: QPBX.Telephony.Prompts, as: :audio
   defdelegate system_prompts(), to: QPBX.Telephony.Prompts, as: :system
   defdelegate system_prompt?(path), to: QPBX.Telephony.Prompts, as: :system?

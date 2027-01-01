@@ -16,7 +16,7 @@ defmodule QPBX.Moves.Tables do
   # In the order they are written: a row's foreign keys lead to rows before it. `secrets`: columns
   # encrypted with the cell's master key; `files`: columns with a key of `QPBX.Storage`; `trunk`:
   # `trunk_id` may be one of the cell's own trunks, which has another id in the next cell;
-  # `numbered`: columns whose number each cell gives out itself.
+  # `numbered`: columns whose number or id each cell gives out itself.
   @copied [
     {"tenants", files: ~w(logo_light logo_dark)},
     {"call_settings", []},
@@ -86,7 +86,7 @@ defmodule QPBX.Moves.Tables do
     {"fax_mail_seen", []},
     {"sip_messages", []},
     {"provisioning_logs", []},
-    {"audit_logs", []}
+    {"audit_logs", numbered: ~w(id)}
   ]
 
   @left_out %{

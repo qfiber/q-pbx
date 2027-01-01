@@ -149,7 +149,7 @@ here in the same change.
 
 | Need | Use |
 | --- | --- |
-| Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2` |
+| Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2`; its certificate: `Core.TenantCertificate.state/1`; whether a name leads to this cell: `Edge.leads_here/1` |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
 | As many of a kind as the company's plan allows | `Core.PlanLimit.lock/1`, `check/6` in the transaction that adds it |

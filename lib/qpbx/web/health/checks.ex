@@ -3,9 +3,9 @@ defmodule QPBX.Web.Health.Checks do
   One function per component. Each returns `{status, detail}` with status `:ok`, `:warning`,
   `:error` or `:not_configured`, and must finish quickly (the runner also enforces a timeout).
   """
+  alias QPBX.Core.TenantCertificate
   alias QPBX.Web.EmergencyWarnings
   alias QPBX.Web.Health.Backups
-  alias QPBX.Web.Health.TenantCertificate
   import Ecto.Query
 
   @doc "PostgreSQL answers a trivial query."

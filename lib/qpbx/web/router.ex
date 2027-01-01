@@ -47,6 +47,11 @@ defmodule QPBX.Web.Router do
     delete "/", McpController, :close
   end
 
+  # A certificate authority asks for a token that is not here (nginx has ours).
+  scope "/.well-known/acme-challenge", QPBX.Web do
+    get "/:token", MoveController, :challenge
+  end
+
   scope "/internal/freeswitch", QPBX.Web do
     post "/dialplan", FreeswitchController, :dialplan
   end

@@ -21,7 +21,9 @@ defmodule QPBX.Directory.Move do
     field :state, :string, default: "preparing"
 
     # What the new cell said last: rows and files so far and in all, `prepared_at`, `error`, its `trunks`, what `stands`
-    # in the way; and the old one: the `trunks` in use, `phones` set up by hand, `carriers` of its own.
+    # in the way, its `certificate`, where its names lead (`dns`), once it runs it the `phones` that came.
+    # The old one: the `trunks` in use, `phones` set up by hand, `carriers` of its own, how many are `online`; once it
+    # is gone the `calls` that still came there.
     field :said, :map, default: %{}
     field :old_said, :map, default: %{}
     # When the switch may begin: nil, not asked for.
@@ -41,6 +43,9 @@ defmodule QPBX.Directory.Move do
     field :held_at, :utc_datetime
     field :moved_at, :utc_datetime
     field :arrived_at, :utc_datetime
+    # The old cell's copy goes now, not after `move_keep_days`; it is gone.
+    field :remove_asked, :boolean, default: false
+    field :removed_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 

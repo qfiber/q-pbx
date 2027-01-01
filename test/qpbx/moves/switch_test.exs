@@ -5,7 +5,7 @@ defmodule QPBX.Moves.SwitchTest do
   alias QPBX.{Core, Directory, DirectoryNginx, Fixtures, FullCompany, OldCell, Telephony}
   alias QPBX.Core.{Reservations, Scope}
   alias QPBX.Directory.{Cell, Entry}
-  alias QPBX.Moves.{Follow, Move, Prepare, Switch}
+  alias QPBX.Moves.{Check, Follow, Move, Prepare, Switch}
 
   @moduletag :capture_log
   @actor {:system, "test"}
@@ -204,6 +204,58 @@ defmodule QPBX.Moves.SwitchTest do
     end
   end
 
+  test "the directory has the old cell remove its copy: after some days, or when asked, and for good",
+       %{here: here, there: there} = c do
+    id = moving(c)
+    org = row(id).organization_id
+    says(there, id, prepared(%{"ready" => 1}))
+    says(here, id, %{"trunks" => [], "ready" => 1})
+    :ok = Directory.move_over(there, id, 1)
+    there |> Ecto.Changeset.change(last_seen_at: now()) |> Repo.update!()
+
+    # Not before it runs in the new cell.
+    assert {:error, :not_found} = Directory.remove_move_copy(id, @actor)
+    assert %{remove: false, address: "https://there" <> _} = says(here, id, %{})
+    phones = %{"online" => 2, "away" => ["100"]}
+    dns = [%{"name" => "c.example.test", "here" => true, "addresses" => ["192.0.2.1"]}, 1]
+    arrived = %{"arrived" => true, "phones" => phones, "dns" => dns}
+    says(there, id, prepared(arrived))
+    says(there, id, prepared(%{"arrived" => true}))
+    assert %{said: %{"phones" => ^phones, "dns" => [%{"here" => true}]}} = row(id)
+
+    assert %{remove: false} = says(here, id, %{"calls" => 3, "last_call" => "today"})
+    assert %{old_said: %{"calls" => 3, "last_call" => "today"}} = row(id)
+    back(id, arrived_at: ago(7 * 24 * 60))
+    assert %{remove: true} = says(here, id, %{})
+    back(id, arrived_at: now())
+    assert %{remove: false} = says(here, id, %{})
+    assert {:ok, _} = Directory.remove_move_copy(id, @actor)
+    assert %{remove: true} = says(here, id, %{})
+
+    # The copy may be needed while the new cell is away.
+    there |> Ecto.Changeset.change(last_seen_at: ago(11)) |> Repo.update!()
+    assert %{remove: false} = says(here, id, %{})
+    there |> Ecto.Changeset.change(last_seen_at: now()) |> Repo.update!()
+
+    says(here, id, %{"removed" => true})
+    assert %{removed_at: %DateTime{}, old_said: %{"last_call" => "today"}} = row(id)
+    assert says(there, id, %{}) == nil
+    # The old cell hears it again: restored from a backup, it would have the company.
+    assert %{state: "moved", remove: true} = says(here, id, %{})
+
+    # Until the company came back.
+    back(id, inserted_at: ago(60), moved_at: ago(60))
+    {:ok, %{id: again}} = Directory.start_move(org, "here", @actor)
+    assert %{state: "moved"} = says(here, id, %{})
+    back(again, state: "moved", moved_at: now(), arrived_at: now())
+    assert says(here, id, %{}) == nil
+
+    # And on: the cell it goes to has a copy yet, which goes first.
+    Repo.update_all(from(e in Entry, where: e.organization_id == ^org), set: [cell_id: here.id])
+    {:ok, _} = Directory.start_move(org, "there", @actor)
+    assert %{remove_asked: true} = row(again)
+  end
+
   describe "the old cell" do
     setup %{there: there} do
       tenant = Fixtures.tenant_fixture()
@@ -287,6 +339,149 @@ defmodule QPBX.Moves.SwitchTest do
       :ok = Follow.look()
       assert Repo.all(Move) == []
       assert %{moved_to: "there", moving_at: %DateTime{}} = Core.get_tenant!(c.tenant.id)
+    end
+
+    test "sends its phones, faxes and certificate to the new one, and removes its copy when told",
+         c do
+      {:ok, own} =
+        Core.create_trunk(
+          %Core.Scope{kind: :platform},
+          %{name: "Ours", auth_mode: "ip", addresses: [%{host: "192.0.2.7"}]},
+          @actor
+        )
+
+      full =
+        FullCompany.make(with: %{{"devices", "keys"} => [], {"dids", "trunk_id"} => own.id})
+
+      id = full.id
+      files = OldCell.copy(id).files
+      {:ok, _} = Directory.cancel_move(c.id, @actor)
+      {:ok, %{id: move}} = Directory.start_move(id, "there", @actor)
+
+      domain = fn ->
+        "SELECT key_value FROM kamailio.domains WHERE key_name = $1"
+        |> Repo.query!(["moving:" <> full.sip_domain])
+        |> Map.fetch!(:rows)
+      end
+
+      trunk = Repo.get_by!(Core.Trunk, tenant_id: id)
+      trunk |> Ecto.Changeset.change(auth_mode: "registration", enabled: true) |> Repo.update!()
+      trunks = fn -> Enum.count(Core.registration_trunks(), &(&1.tenant_id == id)) end
+
+      assert domain.() == []
+      :ok = Follow.look()
+      assert domain.() == [["out"]]
+      :ok = Follow.look()
+      assert %{old_said: %{"trunks" => trunks_used}} = row(move)
+      assert trunks_used == [%{"id" => own.id, "name" => "Ours"}]
+      assert trunks.() == 1
+      token = "abc_DEF-123"
+      url = "http://there.example.test/.well-known/acme-challenge/#{token}"
+      assert QPBX.Moves.challenge_url(full.sip_domain, token) == url
+      assert QPBX.Moves.challenge_url(full.sip_domain, "../x") == nil
+      assert QPBX.Moves.challenge_url(c.tenant.sip_domain, token) == nil
+
+      late = fn since ->
+        QPBX.Moves.answer("ab", "late", %{
+          "move" => move,
+          "shape" => QPBX.Moves.Company.shape(),
+          "since" => since
+        })
+      end
+
+      assert late.(nil) == {:error, :invalid_request}
+
+      :ok = Core.hold_tenant(id)
+      back(move, state: "moved", moved_at: now())
+      :ok = Follow.look()
+
+      assert %{moved_to: "there", moved_address: "https://there.example.test"} =
+               Core.get_tenant(id)
+
+      assert domain.() == [["gone"]]
+      assert trunks.() == 0
+
+      device = Repo.get_by!(Core.Device, tenant_id: id)
+      settings = &QPBX.Provisioning.Settings.build(&1, "https://here.example.test")
+
+      with %{} = d <- Core.provisioning_device(device.mac),
+           do: assert(%{prov_url: "https://there.example.test/prov", proxies: nil} = settings.(d))
+
+      assert {:error, "450" <> _} =
+               QPBX.Fax.ByMail.recipient("0501234567@fax.#{full.sip_domain}")
+
+      # A call that still came here, half an hour ago.
+      long_ago = DateTime.add(now(), -3600)
+      Repo.update_all(from(t in Core.Tenant, where: t.id == ^id), set: [moving_at: long_ago])
+      cdr = Repo.get_by!(Telephony.Cdr, tenant_id: id)
+      at = ago(20)
+
+      Repo.update_all(from(x in Telephony.Cdr, where: x.tenant_id == ^id),
+        set: [inserted_at: at, started_at: at, leg: "a", direction: "inbound"]
+      )
+
+      :ok = Follow.look()
+      assert %{old_said: %{"calls" => 1, "last_call" => "20" <> _}} = row(move)
+      assert {:ok, %{rows: %{"cdrs" => [%{"row" => line}]}, until: until}} = late.(nil)
+      assert line =~ cdr.id
+      assert {:ok, %{rows: %{"cdrs" => []}}} = late.(until)
+      assert late.("1; DROP") == {:error, :invalid_request}
+
+      # Not until the new cell must have that one.
+      back(move, arrived_at: now(), remove_asked: true)
+      Repo.update_all(from(x in Cell, where: x.id == ^c.there.id), set: [last_seen_at: now()])
+      :ok = Follow.look()
+      :ok = Follow.look()
+      Process.sleep(50)
+      assert Core.get_tenant(id)
+      Repo.update_all(Telephony.Cdr, set: [inserted_at: ago(31)])
+
+      # Nor while the new one could not fetch it.
+      Repo.update_all(Move, set: [late_until: ago(40)])
+      :ok = Follow.look()
+      Process.sleep(50)
+      assert Core.get_tenant(id)
+      assert {:ok, %{rows: %{"cdrs" => []}}} = late.(DateTime.to_iso8601(ago(30)))
+      :ok = Follow.look()
+      wait_until(fn -> Core.get_tenant(id) == nil end)
+
+      wait_until(fn ->
+        Enum.all?(files, fn {k, _} -> QPBX.Storage.get(k) == {:error, :enoent} end)
+      end)
+
+      for t <- QPBX.Moves.Tables.copied(), t.name != "tenants" do
+        left =
+          Repo.query!("SELECT count(*) FROM #{t.name} WHERE tenant_id = $1", [Ecto.UUID.dump!(id)])
+
+        assert {t.name, left.rows} == {t.name, [[0]]}
+      end
+
+      # No number is left over for others here, and what was done stays in the log.
+      assert Repo.aggregate(from(d in Core.Did, where: is_nil(d.tenant_id)), :count) == 0
+      assert Repo.get_by(Core.AuditLog, action: "move.removed", tenant_label: full.name)
+      :ok = Follow.look()
+      assert %{removed_at: %DateTime{}} = row(move)
+    end
+
+    test "that has it back does not take an old answer of the directory for a new one", c do
+      out = %{role: "out", state: "moved", peer: "there", remove: true}
+      came = %{role: "in", state: "moved", peer: "there", arrived_at: now()}
+
+      for {fields, at} <- [{out, ago(60)}, {came, now()}],
+          do:
+            Repo.insert!(
+              struct!(
+                Move,
+                Map.merge(fields, %{
+                  id: Ecto.UUID.generate(),
+                  organization_id: c.tenant.id,
+                  inserted_at: at
+                })
+              )
+            )
+
+      :ok = Switch.leave(Repo.all(from m in Move, where: m.role == "out" and m.state == "moved"))
+      assert %{moved_to: nil, moving_at: nil} = Core.get_tenant(c.tenant.id)
     end
 
     test "cancelled during the pause, it goes on", c do
@@ -435,6 +630,98 @@ defmodule QPBX.Moves.SwitchTest do
       for {key, plain} <- c.copy.files, do: assert(QPBX.Storage.get(key) == {:ok, plain})
     end
 
+    test "has what the old one recorded later, each once", c do
+      [late] = for %{"row" => r} <- Enum.take(c.copy.rows["cdrs"], 1), do: Jason.decode!(r)
+      [text] = for r <- Enum.take(c.copy.rows["recordings"], 1), do: r["row"]
+
+      line = fn row ->
+        [[text]] = Repo.query!("SELECT $1::text::jsonb::text", [Jason.encode!(row)]).rows
+        %{"row" => text, "secrets" => %{}}
+      end
+
+      assert :ok = enter(held(c), c)
+      assert %{arrived_at: %DateTime{}} = move = look()
+
+      new = %{
+        late
+        | "id" => Ecto.UUID.generate(),
+          "leg_uuid" => Ecto.UUID.generate(),
+          "recording_key" => "recordings/2027/01/" <> Ecto.UUID.generate()
+      }
+
+      strange = %{new | "id" => Ecto.UUID.generate(), "tenant_id" => Ecto.UUID.generate()}
+
+      came = fn ->
+        Repo.aggregate(from(x in Telephony.Cdr, where: x.tenant_id == ^c.tenant.id), :count)
+      end
+
+      before = came.()
+
+      # Another company's: none of them is taken.
+      Agent.update(c.agent, &Map.put(&1, :late, %{"cdrs" => [line.(strange)]}))
+      assert {:error, "the other cell sent rows" <> _} = Prepare.step(move)
+
+      # With one that came with the last copy, and cut off before its file.
+      rows = %{
+        "cdrs" => [line.(late), line.(new)],
+        "recordings" => [%{"row" => text, "secrets" => %{}}]
+      }
+
+      Agent.update(c.agent, fn s ->
+        s
+        |> Map.put(:late, rows)
+        |> put_in([:files, new["recording_key"]], "sound")
+        |> Map.put(:left, %{"files" => 0})
+      end)
+
+      assert {:error, _} = Prepare.step(move)
+      assert came.() == before
+      Agent.update(c.agent, &%{&1 | left: %{}})
+      assert :ok = Prepare.step(move)
+      assert came.() == before + 1
+      assert QPBX.Storage.get(new["recording_key"]) == {:ok, "sound"}
+      assert %{late_until: ~U[2027-01-01 10:00:00Z], error: nil} = move = Repo.reload!(move)
+      assert Repo.query!("SELECT count(*) FROM move_files").rows == [[0]]
+
+      # The next question is for later ones.
+      Agent.update(c.agent, &Map.put(&1, :late, %{}))
+      assert :ok = Prepare.step(move)
+      assert_received {:asked, "late", %{"since" => "2027-01-01T10:00:00Z"}}
+    end
+
+    test "says how its address, certificate and phones are", c do
+      dir = Path.join(System.tmp_dir!(), "certs#{System.unique_integer([:positive])}")
+      before = Application.get_env(:qpbx, QPBX.Web.Health, [])
+      config = Keyword.put(before, :certificate, mode: "per_host", tenants_dir: dir)
+      Application.put_env(:qpbx, QPBX.Web.Health, config)
+      on_exit(fn -> Application.put_env(:qpbx, QPBX.Web.Health, before) end)
+
+      # Nothing of it is here: nothing to say.
+      move = look()
+      assert %{certificate: nil, dns: []} = Check.coming(move)
+      assert QPBX.Moves.coming_domains() == %{}
+
+      assert :ok = Prepare.step(move)
+      domain = c.tenant.sip_domain
+      assert %{^domain => "127.0.0.1"} = QPBX.Moves.coming_domains()
+
+      assert %{certificate: "pending", stands: stands, dns: [%{name: ^domain} | _]} =
+               Check.coming(move)
+
+      assert "certificate" in stands
+      File.mkdir_p!(Path.join(dir, domain))
+      File.write!(Path.join([dir, domain, "failed"]), "refused")
+      assert %{certificate: "failed: refused"} = Check.coming(move)
+      File.write!(Path.join([dir, domain, "fullchain.pem"]), "x")
+      assert %{certificate: "issued", stands: stands} = Check.coming(move)
+      refute "certificate" in stands
+      refute is_map_key(Check.coming(%{move | state: "moving"}), :dns)
+
+      assert :ok = enter(held(c), c)
+      assert %{phones: %{online: 0, away: [_ | _]}} = Check.coming(look())
+      assert %{^domain => "127.0.0.1"} = QPBX.Moves.coming_domains()
+    end
+
     test "does not have it when the directory says no, and then nothing changed", c do
       move = held(c)
       back(c.id, held_at: ago(11))
@@ -455,7 +742,7 @@ defmodule QPBX.Moves.SwitchTest do
       assert {:error, :refused} = Directory.ask_switch(c.id, 2)
       assert %{state: "moved"} = look()
 
-      # Nothing more is asked of the old cell.
+      # Nothing more of the company is asked of the old cell.
       Agent.update(c.agent, &%{&1 | left: %{"buckets" => 0}})
       moved = Repo.one!(Move)
       # But by a cell that was restored from a backup of before: what it has may be less.

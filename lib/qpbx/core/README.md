@@ -184,9 +184,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   company's users get `{:error, :suspended}` from `authenticate_user/2`, its sessions no longer
   fetch, its API keys get `{:error, :suspended}`; the telephony snapshot carries `suspended`.
 - A company that moves to another cell (`QPBX.Core.Moving`, #10): `hold_tenant/1` pauses it (`moving_at`; as a suspended one, and every audited change of it by a person or a key
-  is refused with `{:error, :moving}` where the audit entry is written, in the change's own transaction), `resume_tenant_here/1`, `tenant_gone(id, cell)` (`moved_to`; for good, its names are no
-  longer this cell's); in the new cell `tenant_arrived/1` and `announce_arrival/1`. Whatever places or sends something on its own leaves `moving_tenants/0` alone.
-  Audited `move.paused`, `move.resumed`, `move.gone`, `move.arrived`.
+  is refused with `{:error, :moving}` where the audit entry is written, in the change's own transaction), `resume_tenant_here/1`, `tenant_gone(id, cell, address)` (`moved_to`, `moved_address`; for good, its names are no
+  longer this cell's), `remove_moved_tenant/1` (its copy, with its numbers, no name released; through `Telephony.remove_moved_tenant/1`, which also removes the files); in the new cell `tenant_arrived/1` and `announce_arrival/1`. Whatever places or sends something on its own leaves `moving_tenants/0` alone.
+  Audited `move.paused`, `move.resumed`, `move.gone`, `move.arrived`, `move.removed`.
 - `free_percent(path)`: how much of the disk is free. `emergency_route?(country_code)`: whether that country's emergency calls have a route here.
 - Tenants: `list_tenants/0` (plan and reseller loaded), `any_extension?/0` (whether any company has one), `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
   `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction),
@@ -236,7 +236,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `passkey_challenges_used` when used, so it works once on any server. Audit
   `account.passkey_add` and `account.passkey_remove`. The relying party is the base domain
   (`:webauthn_rp_id`, set in `runtime.exs`; the portal's host when outside it), so one passkey
-  works on the portal and every company's address; the browser's origin is the portal's address
+  works on the portal and every company's address. People of a company that came from another cell keep that cell's base
+  domain, and their passkeys work on the company's address only (`passkeys_here?/2`); the browser's origin is the portal's address
   (`:portal_url`) or a company's `sip_domain`, over HTTPS on 443.
   No self-service password reset: an admin sends a setup link. Recovery codes
   (`QPBX.Core.RecoveryCodes`): ten, `xxxxx-xxxxx` from a 31-letter alphabet with the strong

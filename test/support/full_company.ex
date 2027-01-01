@@ -60,7 +60,7 @@ defmodule QPBX.FullCompany do
       |> Map.merge(set)
       |> Map.put("id", id)
       |> Map.put("tenant_id", tenant.id)
-      |> Map.drop(table.numbered)
+      |> Map.drop(table.numbered -- ["id"])
 
     sql!(~s(DELETE FROM "#{table.name}" WHERE tenant_id = $1), [uuid(tenant.id)])
 

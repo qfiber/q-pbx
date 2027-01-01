@@ -5,7 +5,7 @@ defmodule QPBX.Core.Trunks do
   trunk for incoming calls, so it may belong to one IP trunk only, across all tenants.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Scope, Trunk, TrunkAddress}
+  alias QPBX.Core.{Changes, Scope, Tenant, Trunk, TrunkAddress}
   alias QPBX.Repo
 
   def list(%Scope{kind: :platform}),
@@ -37,7 +37,11 @@ defmodule QPBX.Core.Trunks do
   def registration_trunks do
     Repo.all(
       from t in Trunk,
+        left_join: c in Tenant,
+        on: c.id == t.tenant_id,
         where: t.enabled and t.auth_mode == "registration",
+        # In another cell now, which registers it.
+        where: is_nil(c.moved_to),
         order_by: t.edge_id,
         preload: :addresses
     )

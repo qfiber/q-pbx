@@ -1,7 +1,8 @@
 defmodule QPBX.Web.MoveController do
   @moduledoc """
-  `POST /move/buckets`, `/rows` and `/files`: what the cell that a company goes to asks the one it leaves (`QPBX.Moves.answer/3`).
+  `POST /move/buckets`, `/rows`, `/files` and `/late`: what the cell that a company goes to asks the one it leaves (`QPBX.Moves.answer/3`).
   It shows its certificate, which nginx gives in `X-Cell-Certificate` for these paths only; everyone else gets 404.
+  `GET /.well-known/acme-challenge/<token>`: a certificate authority's question about a company that goes to another cell is sent on there.
   """
   use QPBX.Web, :controller
   alias QPBX.{Core, Directory, Moves}
@@ -21,6 +22,13 @@ defmodule QPBX.Web.MoveController do
       {:error, :invalid_request} -> refuse(conn, 422, "invalid_request")
       {:error, :storage} -> refuse(conn, 503, "storage")
       _ -> refuse(conn, 404, "not_found")
+    end
+  end
+
+  def challenge(conn, %{"token" => token}) do
+    case Moves.challenge_url(conn.host, token) do
+      nil -> send_resp(conn, 404, "")
+      url -> redirect(conn, external: url)
     end
   end
 

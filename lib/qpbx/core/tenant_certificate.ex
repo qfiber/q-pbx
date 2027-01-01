@@ -1,4 +1,4 @@
-defmodule QPBX.Web.Health.TenantCertificate do
+defmodule QPBX.Core.TenantCertificate do
   @moduledoc """
   A tenant SIP domain's certificate as the server's certificate script
   (`qpbx-acme-tenants`, per_host mode) left it in `<tenants_dir>/<domain>/`: issued
@@ -28,9 +28,15 @@ defmodule QPBX.Web.Health.TenantCertificate do
     end
   end
 
+  @doc "Whether this server gets certificates for addresses that its own does not cover (not a lab's self-signed one)."
+  @spec issues?() :: boolean()
+  def issues?, do: config()[:mode] in ~w(per_host wildcard external)
+
   @doc "The configured folder of tenant certificates, or nil."
   def dir,
-    do: get_in(Application.get_env(:qpbx, QPBX.Web.Health, []), [:certificate, :tenants_dir])
+    do: config()[:tenants_dir]
+
+  defp config, do: Application.get_env(:qpbx, QPBX.Web.Health, [])[:certificate] || []
 
   # sobelow_skip ["Traversal.FileModule"]
   # The folder comes from the operator's configuration; the domain is a tenant's SIP domain.

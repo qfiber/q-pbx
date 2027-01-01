@@ -11,8 +11,10 @@ defmodule QPBX.Directory.Moves do
   @counts ~w(rows_total rows_done files_total files_done files_missing)
   @highest 1_000_000_000_000
   # What the new cell may say stands in the way; how many names a cell gives in one list.
-  @stands ~w(plan reseller emergency)
+  @stands ~w(plan reseller emergency certificate)
   @most 1_000
+  # The old cell's copy stays while the new one was not heard of for so long.
+  @fresh_minutes 10
 
   @spec start(String.t(), String.t(), term()) ::
           {:ok, Move.t()} | {:error, :not_found | :same_cell | :busy}
@@ -33,6 +35,11 @@ defmodule QPBX.Directory.Moves do
            {:to, %Cell{}} <- {:to, to},
            {:same, false} <- {:same, from.id == to.id},
            {:busy, false} <- {:busy, busy?(id, [from.id, to.id])} do
+        # Back to a cell that still keeps its copy: that one goes first.
+        ask_removal(
+          from m in kept(), where: m.organization_id == ^id and m.from_cell_id == ^to.id
+        )
+
         move = Repo.insert!(%Move{organization_id: id, from_cell: from, to_cell: to})
         MoveSwitch.audit(actor, "directory.move_started", move)
         move
@@ -82,6 +89,29 @@ defmodule QPBX.Directory.Moves do
     end)
   end
 
+  @doc "The old cell's copy is removed as soon as it asks again, not only after `move_keep_days`."
+  @spec remove_copy(String.t(), term()) :: {:ok, Move.t()} | {:error, :not_found}
+  def remove_copy(id, actor) do
+    Repo.transaction(fn ->
+      with {:ok, id} <- Ecto.UUID.cast(id),
+           {1, [move]} <- ask_removal(from m in kept(), where: m.id == ^id, select: m) do
+        MoveSwitch.audit(actor, "directory.move_copy_removal", move)
+        Repo.preload(move, [:from_cell, :to_cell])
+      else
+        _ -> Repo.rollback(:not_found)
+      end
+    end)
+  end
+
+  defp ask_removal(moves), do: Repo.update_all(moves, set: [remove_asked: true])
+
+  # In the new cell, and still a copy in the old one.
+  defp kept,
+    do:
+      from(m in Move,
+        where: m.state == "moved" and not is_nil(m.arrived_at) and is_nil(m.removed_at)
+      )
+
   @doc "A cell is removed: its moves end."
   @spec cell_gone(String.t()) :: :ok
   def cell_gone(id) do
@@ -104,15 +134,26 @@ defmodule QPBX.Directory.Moves do
           preload: [:from_cell, :to_cell]
       )
 
-  @doc "Keeps what a cell says of its moves, and answers with all it takes part in, those it has switched too."
+  @doc """
+  Keeps what a cell says of its moves, and answers with all it takes part in: those switched too, for the new cell until the old
+  one removed its copy, and for the old one for good (restored from a backup, it has the company again), unless the company moved on.
+  """
   @spec of(Cell.t(), term()) :: {:ok, %{moves: [map()]}} | {:error, :invalid_request}
   def of(cell, said) when is_list(said) and length(said) <= 1_000 do
     said = for %{"id" => "" <> id} = s <- said, into: %{}, do: {id, s}
 
     mine =
       from m in Move,
-        where: m.from_cell_id == ^cell.id or m.to_cell_id == ^cell.id,
+        as: :move,
+        where: m.from_cell_id == ^cell.id or (m.to_cell_id == ^cell.id and is_nil(m.removed_at)),
         where: m.state != "cancelled",
+        where:
+          is_nil(m.moved_at) or
+            not exists(
+              from n in Move,
+                where: n.organization_id == parent_as(:move).organization_id,
+                where: n.state == "moved" and n.inserted_at > parent_as(:move).inserted_at
+            ),
         order_by: m.id,
         lock: "FOR UPDATE"
 
@@ -133,9 +174,26 @@ defmodule QPBX.Directory.Moves do
     arrived = if m.state == "moved" and said["arrived"] == true, do: now()
 
     m
-    |> Ecto.Changeset.change(said: from_new(said), arrived_at: m.arrived_at || arrived)
+    |> Ecto.Changeset.change(
+      said: from_new(said, m.said),
+      arrived_at: m.arrived_at || arrived
+    )
     |> Repo.update!()
     |> MoveSwitch.did(:to, said["ready"])
+  end
+
+  defp heard(%{state: "moved"} = m, _cell, %{} = said) do
+    removed = if m.arrived_at && is_nil(m.removed_at) && said["removed"] == true, do: now()
+    if removed, do: MoveSwitch.audit({:system, "directory"}, "directory.move_copy_removed", m)
+    calls = for c <- ["calls"], n = said[c], n in 0..@highest, into: %{}, do: {c, n}
+    last = for c <- ["last_call"], t = Cells.line(said[c]), into: %{}, do: {c, t}
+
+    m
+    |> Ecto.Changeset.change(
+      old_said: m.old_said |> Map.merge(calls) |> Map.merge(last),
+      removed_at: m.removed_at || removed
+    )
+    |> Repo.update!()
   end
 
   defp heard(m, _cell, %{} = said) do
@@ -147,19 +205,34 @@ defmodule QPBX.Directory.Moves do
 
   defp heard(m, _cell, nil), do: m
 
-  defp from_new(said) do
+  defp from_new(said, before) do
     counts = for c <- @counts, n = said[c], n in 0..@highest, into: %{}, do: {c, n}
-    texts = for t <- ~w(prepared_at error), into: %{}, do: {t, Cells.line(said[t])}
+    texts = for t <- ~w(prepared_at error certificate), into: %{}, do: {t, Cells.line(said[t])}
     stands = for s <- @stands, is_list(said["stands"]), s in said["stands"], do: s
 
     counts
     |> Map.merge(texts)
     |> Map.merge(%{"stands" => stands, "trunks" => trunks(said["trunks"])})
+    # Not looked at every time.
+    |> Map.put("dns", if(is_list(said["dns"]), do: dns(said["dns"]), else: before["dns"]))
+    |> Map.put("phones", phones(said["phones"]) || before["phones"])
   end
+
+  defp dns(list) do
+    for %{"name" => name, "here" => here} = d <- Enum.take(list, 10),
+        name = Cells.line(name),
+        do: %{"name" => name, "here" => here == true, "addresses" => lines(d["addresses"])}
+  end
+
+  defp phones(%{"online" => n, "away" => away}) when n in 0..@highest,
+    do: %{"online" => n, "away" => lines(away)}
+
+  defp phones(_), do: nil
 
   defp from_old(said) do
     names = for l <- ~w(phones carriers), into: %{}, do: {l, lines(said[l])}
-    Map.put(names, "trunks", trunks(said["trunks"]))
+    online = if said["online"] in 0..@highest, do: said["online"]
+    Map.merge(names, %{"trunks" => trunks(said["trunks"]), "online" => online})
   end
 
   defp trunks(list) when is_list(list) do
@@ -193,11 +266,25 @@ defmodule QPBX.Directory.Moves do
         Map.merge(told, %{
           role: "out",
           peer: m.to_cell.name,
+          address: m.to_cell.address,
           certificate: m.to_cell.fingerprint,
+          remove: remove?(m),
           hold: m.ready_at != nil,
           end_calls: MoveSwitch.ends_calls?(m)
         })
   end
+
+  # Only while the new cell is well: until then the copy may be needed.
+  defp remove?(%{state: "moved", arrived_at: %DateTime{} = at} = m) do
+    kept_for = DateTime.diff(now(), at, :day)
+    seen = m.to_cell.last_seen_at
+
+    (m.remove_asked or kept_for >= QPBX.Core.platform_limits().move_keep_days) and
+      (m.removed_at != nil or
+         (seen != nil and DateTime.diff(now(), seen, :minute) < @fresh_minutes))
+  end
+
+  defp remove?(_), do: false
 
   defp open, do: from(m in Move, where: m.state in ["preparing", "moving"])
   defp joined, do: from(c in Cell, where: not is_nil(c.joined_at) and is_nil(c.removed_at))

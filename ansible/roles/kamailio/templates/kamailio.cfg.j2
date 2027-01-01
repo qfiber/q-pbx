@@ -205,6 +205,8 @@ modparam("usrloc", "timer_interval", 5)
 # A restart ends every connection, so their contacts are not loaded again.
 modparam("usrloc", "db_clean_tcp", 1)
 modparam("registrar", "received_avp", "$avp(RECEIVED)")
+# $xavp(reg=>expires): how long, whatever the phone asks (route[REGISTER]).
+modparam("registrar", "xavp_cfg", "reg")
 # Until event_route[core:worker-one-init] below takes the admin panel's.
 modparam("registrar", "max_expires", 3600)
 modparam("registrar", "min_expires", 60)
@@ -780,6 +782,19 @@ route[REGISTER] {
   }
   if (isflagset(FLT_NATS) || $proto == "udp") {
     setbflag(FLB_NATSIPPING);
+  }
+  # A company that moves to another cell (view kamailio.domains). Gone: no phone registers here any more, and one on TCP or
+  # TLS connects anew, to where its address leads by then. On its way: every minute, so that all of them notice soon.
+  if ($sht(domains=>moving:$var(realm)) == "gone") {
+    append_to_reply("Retry-After: 30\r\n");
+    sl_send_reply("503", "Service Unavailable");
+    if ($proto == "tcp" || $proto == "tls") {
+      tcp_set_connection_lifetime("5");
+    }
+    exit;
+  }
+  if ($sht(domains=>moving:$var(realm)) != $null && ($expires(max) == $null || $expires(max) > 60)) {
+    $xavp(reg=>expires) = 60;
   }
   # One login is one device: a new registration replaces its older contacts (a phone that
   # re-registers from a new port would otherwise be forked to twice, and a busy or redirect

@@ -198,7 +198,7 @@ msgstr ""
 msgid "Mobile"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:297
+#: lib/qpbx/web/live/account/account_live.ex:298
 #: lib/qpbx/web/live/account/api_keys_live.ex:149
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:170
@@ -276,7 +276,7 @@ msgid "Outbound minutes per month"
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:43
-#: lib/qpbx/web/live/account/account_live.ex:321
+#: lib/qpbx/web/live/account/account_live.ex:322
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:51
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:92
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:258
@@ -319,7 +319,7 @@ msgstr ""
 msgid "Platform admin login"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:169
+#: lib/qpbx/web/controllers/totp_controller.ex:167
 #, elixir-autogen, elixir-format
 msgid "Please log in again."
 msgstr ""
@@ -378,7 +378,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:195
-#: lib/qpbx/web/controllers/totp_controller.ex:148
+#: lib/qpbx/web/controllers/totp_controller.ex:146
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr ""
@@ -434,7 +434,7 @@ msgid "Organizations"
 msgstr ""
 
 #: lib/qpbx/web/controllers/totp_controller.ex:25
-#: lib/qpbx/web/controllers/totp_controller.ex:93
+#: lib/qpbx/web/controllers/totp_controller.ex:89
 #, elixir-autogen, elixir-format
 msgid "That code is not valid. Try the next one."
 msgstr ""
@@ -464,7 +464,7 @@ msgstr ""
 msgid "Two-factor authentication"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:161
+#: lib/qpbx/web/live/account/account_live.ex:162
 #: lib/qpbx/web/live/tenant/home_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication is off."
@@ -680,37 +680,37 @@ msgstr ""
 msgid "This is the last management IP. Add another one first, so nobody is locked out."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:387
+#: lib/qpbx/web/live/account/account_live.ex:388
 #, elixir-autogen, elixir-format
 msgid "Browser"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:401
+#: lib/qpbx/web/live/account/account_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Last active"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:231
+#: lib/qpbx/web/live/account/account_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Session ended."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:414
+#: lib/qpbx/web/live/account/account_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:382
+#: lib/qpbx/web/live/account/account_live.ex:383
 #, elixir-autogen, elixir-format
 msgid "Sign out everywhere else"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:398
+#: lib/qpbx/web/live/account/account_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "Signed in"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:240
+#: lib/qpbx/web/live/account/account_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Signed out of %{count} other sessions."
 msgstr ""
@@ -720,7 +720,7 @@ msgstr ""
 msgid "Stay signed in"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:405
+#: lib/qpbx/web/live/account/account_live.ex:406
 #, elixir-autogen, elixir-format
 msgid "This browser"
 msgstr ""
@@ -735,7 +735,7 @@ msgstr ""
 msgid "Your session has ended. Please log in again."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:372
+#: lib/qpbx/web/live/account/account_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "Your sessions"
 msgstr ""
@@ -1244,7 +1244,7 @@ msgstr ""
 msgid "New extension"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:338
+#: lib/qpbx/web/live/account/account_live.ex:339
 #: lib/qpbx/web/live/tenant/extension_devices.ex:379
 #: lib/qpbx/web/live/tenant/extension_devices.ex:380
 #, elixir-autogen, elixir-format
@@ -1478,7 +1478,7 @@ msgid "SIP user"
 msgstr ""
 
 #: lib/qpbx/web/components/number_rule_fields.ex:134
-#: lib/qpbx/web/live/account/account_live.ex:305
+#: lib/qpbx/web/live/account/account_live.ex:306
 #: lib/qpbx/web/live/account/alerts_live.ex:338
 #: lib/qpbx/web/live/account/notifications_live.ex:339
 #: lib/qpbx/web/live/brand_parts.ex:74
@@ -1489,7 +1489,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:68
 #: lib/qpbx/web/live/platform/emails_live.ex:230
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
-#: lib/qpbx/web/live/platform/limits_live.ex:133
+#: lib/qpbx/web/live/platform/limits_live.ex:137
 #: lib/qpbx/web/live/platform/numbering_live.ex:227
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
@@ -1540,7 +1540,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:67
+#: lib/qpbx/web/live/account/account_live.ex:68
 #: lib/qpbx/web/live/account/alerts_live.ex:147
 #: lib/qpbx/web/live/account/alerts_live.ex:174
 #: lib/qpbx/web/live/account/notifications_live.ex:114
@@ -3888,7 +3888,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:199
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:16
-#: lib/qpbx/web/live/platform/limits_live.ex:122
+#: lib/qpbx/web/live/platform/limits_live.ex:126
 #: lib/qpbx/web/live/platform/resellers_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Limits"
@@ -5862,12 +5862,12 @@ msgstr ""
 msgid "2FA of %{email} cleared: they set it up again at their next sign-in."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:323
+#: lib/qpbx/web/live/account/account_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "At least 12 characters. Your other sessions are signed out."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:352
+#: lib/qpbx/web/live/account/account_live.ex:353
 #, elixir-autogen, elixir-format
 msgid "Change password"
 msgstr ""
@@ -5898,13 +5898,13 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:330
+#: lib/qpbx/web/live/account/account_live.ex:331
 #: lib/qpbx/web/live/account/account_parts.ex:218
 #, elixir-autogen, elixir-format
 msgid "Current password"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:278
+#: lib/qpbx/web/live/account/account_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "Forgot your password? An administrator sends you a new setup link."
 msgstr ""
@@ -5919,7 +5919,7 @@ msgstr ""
 msgid "If you lose your phone, each code signs you in once instead of the 6-digit code. They are shown only now."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:301
+#: lib/qpbx/web/live/account/account_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "Language (the portal and your emails)"
 msgstr ""
@@ -5936,12 +5936,12 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:56
 #: lib/qpbx/web/live/account/account_live.ex:18
-#: lib/qpbx/web/live/account/account_live.ex:274
+#: lib/qpbx/web/live/account/account_live.ex:275
 #, elixir-autogen, elixir-format
 msgid "My account"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:346
+#: lib/qpbx/web/live/account/account_live.ex:347
 #, elixir-autogen, elixir-format
 msgid "New password again"
 msgstr ""
@@ -5951,17 +5951,17 @@ msgstr ""
 msgid "New recovery codes"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:176
+#: lib/qpbx/web/live/account/account_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "New recovery codes. The old ones no longer work."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:91
+#: lib/qpbx/web/live/account/account_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Password changed. Your other sessions were signed out."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:294
+#: lib/qpbx/web/live/account/account_live.ex:295
 #, elixir-autogen, elixir-format
 msgid "Profile"
 msgstr ""
@@ -5977,7 +5977,7 @@ msgid "Reset 2FA"
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:274
-#: lib/qpbx/web/controllers/totp_controller.ex:117
+#: lib/qpbx/web/controllers/totp_controller.ex:113
 #, elixir-autogen, elixir-format
 msgid "Save your recovery codes"
 msgstr ""
@@ -5987,12 +5987,12 @@ msgstr ""
 msgid "Scan this code with the authenticator app on your phone, then enter the 6-digit code it shows."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:145
+#: lib/qpbx/web/live/account/account_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication is set up on this phone."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:252
+#: lib/qpbx/web/live/account/account_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "could not be changed"
 msgstr ""
@@ -6002,7 +6002,7 @@ msgstr ""
 msgid "is not correct"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:248
+#: lib/qpbx/web/live/account/account_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "is not valid; try the next one"
 msgstr ""
@@ -8156,7 +8156,7 @@ msgstr ""
 msgid "Sign-in limits: skipped"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:190
+#: lib/qpbx/web/controllers/totp_controller.ex:188
 #, elixir-autogen, elixir-format
 msgid "Too many wrong codes. Try again in 15 minutes."
 msgstr ""
@@ -10675,12 +10675,12 @@ msgstr ""
 msgid "Off: you sign in with a passkey."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:197
+#: lib/qpbx/web/live/account/account_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Passkey added. Your other sessions were signed out."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:218
+#: lib/qpbx/web/live/account/account_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "Passkey removed."
 msgstr ""
@@ -10705,7 +10705,7 @@ msgstr ""
 msgid "The passkey was not accepted."
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:110
+#: lib/qpbx/web/controllers/totp_controller.ex:106
 #, elixir-autogen, elixir-format
 msgid "The passkey was not set up. Try again."
 msgstr ""
@@ -10766,7 +10766,7 @@ msgstr ""
 msgid "removed the passkey"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:251
+#: lib/qpbx/web/live/account/account_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "the passkey was not accepted; try again"
 msgstr ""
@@ -12196,7 +12196,7 @@ msgstr ""
 msgid "First block (hours)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:123
+#: lib/qpbx/web/live/platform/limits_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "For the whole platform. A change applies at once."
 msgstr ""
@@ -12246,7 +12246,7 @@ msgstr ""
 msgid "Sessions"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:374
+#: lib/qpbx/web/live/account/account_live.ex:375
 #, elixir-autogen, elixir-format
 msgid "Sessions end after %{minutes} minutes without activity and %{hours} hours after login."
 msgstr ""
@@ -12256,7 +12256,7 @@ msgstr ""
 msgid "Shortest (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:311
+#: lib/qpbx/web/live/account/account_live.ex:312
 #: lib/qpbx/web/live/platform/limits_live.ex:42
 #, elixir-autogen, elixir-format
 msgid "Sign-in"
@@ -13111,7 +13111,7 @@ msgstr ""
 msgid "Current code (from the app, or a recovery code)"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:250
+#: lib/qpbx/web/live/account/account_live.ex:251
 #, elixir-autogen, elixir-format
 msgid "every account keeps a second factor"
 msgstr ""
@@ -14292,7 +14292,7 @@ msgstr ""
 msgid "You have no account here yet. Ask your administrator."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:315
+#: lib/qpbx/web/live/account/account_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "You sign in with your organization's account; its password is changed there."
 msgstr ""
@@ -14495,24 +14495,24 @@ msgstr ""
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:112
+#: lib/qpbx/web/live/platform/limits_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Answers in an hour that a name is taken"
 msgstr ""
 
 #: lib/qpbx/web/live/cells_parts.ex:50
 #: lib/qpbx/web/live/cells_parts.ex:130
-#: lib/qpbx/web/live/platform/limits_live.ex:107
+#: lib/qpbx/web/live/platform/limits_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Directory"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:108
+#: lib/qpbx/web/live/platform/limits_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "For each cell. One that asks for many names of other cells is refused for an hour."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:111
+#: lib/qpbx/web/live/platform/limits_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Names a cell may hold"
 msgstr ""
@@ -14742,7 +14742,7 @@ msgstr ""
 msgid "This account belongs to this cell itself. Sign in here with its password."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:285
+#: lib/qpbx/web/live/account/account_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "This account is managed on the directory: name, password and second factor."
 msgstr ""
@@ -15356,4 +15356,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/limits_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Slower leaves more of the line to calls."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "The old cell keeps its copy, locked, for (days)"
 msgstr ""

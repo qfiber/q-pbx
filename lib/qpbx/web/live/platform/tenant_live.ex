@@ -6,8 +6,8 @@ defmodule QPBX.Web.Platform.TenantLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
+  alias QPBX.Core.TenantCertificate
   alias QPBX.Core.User
-  alias QPBX.Web.Health.TenantCertificate
   alias QPBX.Web.Platform.PlansLive
   alias QPBX.Web.TenantParts
 

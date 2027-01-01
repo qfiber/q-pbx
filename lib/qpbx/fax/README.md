@@ -34,7 +34,7 @@ arrives.
 - Sending by email (`QPBX.Fax.ByMail`, the rules; `QPBX.Fax.MailDoor`, the SMTP session Postfix
   passes on, on 127.0.0.1:`mail_port`; started by the application with call control's
   `send_fax/1` as `queue`): `mail_domain(tenant)` is the domain faxes are mailed to
-  (`<number>@fax.<SIP domain>`), or nil when this server takes no mail. Taken: a message whose
+  (`<number>@fax.<SIP domain>`), or nil when this server takes no mail. A company that moves to another cell, or is gone there, is answered 450, so that the sender tries again. Taken: a message whose
   sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
   the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
   `allowed_senders` (the box naming the exact address wins, then the first by name that has the

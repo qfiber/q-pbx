@@ -1,8 +1,8 @@
 # Moves (`QPBX.Moves`)
 
-**Purpose:** a company moved from one cell of a directory to another (#10, `docs/MOVES.md`). Built so far (M-1 to M-3): the new cell
-fetches a company while it goes on working in the old one, which then pauses it, and it is switched. No page does it yet, only `start_move/3` and `switch_move/3` of `QPBX.Directory` on the
-directory, and what a company needs outside its rows (address, certificate, phones, removal in the old cell) is M-4.
+**Purpose:** a company moved from one cell of a directory to another (#10, `docs/MOVES.md`). Built so far (M-1 to M-4): the new cell
+fetches a company while it goes on working in the old one, which then pauses it, and it is switched; its address, certificate and phones follow, and the old cell's
+copy goes. No page does it yet, only `start_move/3`, `switch_move/3` and `remove_move_copy/2` of `QPBX.Directory` on the directory.
 
 **How it goes:**
 - `Follow` (on each cell's leader, once a minute, every two seconds during a switch) asks the directory which moves the cell takes part in, tells how far they are (`Check`: what stands in the way, trunks to choose, phones set up by hand), and
@@ -20,15 +20,27 @@ directory, and what a company needs outside its rows (address, certificate, phon
 - `Arrival.write/2` makes the company of the rows, all or nothing, in one transaction. `trunks`: the old cell's own trunks to the ones
   here. `{:error, {why, what}}`: `:not_this_company`, `:no_trunk`, `:refused` (table and the database's code, never the row).
 
+**What is outside its rows:**
+- *Certificate, before the switch:* the company's address still leads to the old cell, so the authority asks there. That cell's nginx hands a question it has no answer to on to the app, which sends it to
+  the new cell (`challenge_url/2`); `qpbx-acme-tenants` there gets the address from `coming_domains/0` with the old cell's host beside it, and accepts an address that leads to either. Until the certificate
+  is there `certificate` stands in the way, unless the cell makes its own (`Core.TenantCertificate.issues?/0`).
+- *Phones:* the view `kamailio.domains` has `moving:<address>` in the old cell: `out` while it is prepared (phones are told to register every minute), `gone` once it is switched (503, and their
+  connections close). Those that fetch their settings are told to do so, and get the new cell's portal in them from the old one (`tenants.moved_address`).
+- *Trunks:* the old cell no longer registers those of a company that is gone.
+- *Late records* (`Late`): what the old cell wrote after the last copy (an emergency call in the pause, a call that still came there). The new cell asks once a minute for calls, their paths, recordings and
+  SIP messages since `moves.late_until`; each comes once, and one deleted here since does not come back.
+- *Removal:* the directory says `remove` once the company arrived, and `move_keep_days` (`Core.PlatformLimits`) have passed or an admin asked, and it heard from the new cell in the last 10 minutes. The old
+  cell does it when it wrote no call for 30 minutes (`Check.quiet?/1`) and the new one has fetched all late records older than that (`Late.fetched?/1`): rows, files and numbers go, its names are not released (they are the new cell's).
+
 **Comparing:** each row is in one of 4,096 buckets by the MD5 of its JSON text, and a bucket has a count and a digest. Equal
 digests, equal rows; so the same comparison serves the first copy, what follows it and the proof before the switch. One question brings the digests of all tables: during the pause each costs a round trip. A secret is in no digest
 (each cell encrypts it differently), so the tables that have one, all small, come whole each round.
 
-**Public API:** `answer(fingerprint, question, params)`, in the old cell: `"buckets"`, `"rows"` or `"files"` of the company of `params["move"]`, only for the cell
+**Public API:** `challenge_url/2`, `coming_domains/0` (above); `answer(fingerprint, question, params)`, in the old cell: `"buckets"`, `"rows"`, `"files"` or, once it is switched, `"late"` of the company of `params["move"]`, only for the cell
 with that certificate. **Rows come with their secrets opened, files decrypted:** for the other cell over TLS, never stored or logged.
 
 **HTTP** (`QPBX.Web.MoveController`): `POST /move/buckets`, `/move/rows` (`table`, `buckets`), `/move/files` (`keys`; answers some of them,
-4 MB or one larger, and the `missing`), each with `move` and `shape` (`Company.shape/0`). 404 for anyone but the cell of that move, 409
+4 MB or one larger, and the `missing`), `/move/late` (`since`), each with `move` and `shape` (`Company.shape/0`). 404 for anyone but the cell of that move, 409
 `other_release`, 422 `invalid_request`, 503 `storage`. nginx passes another cell's certificate on for these paths only, sends at the pace
 the app names (`move_mbit_per_second`, `Core.PlatformLimits`; `X-Accel-Limit-Rate`) and keeps no part of an answer in a file.
 
@@ -38,7 +50,7 @@ numbers the cell gives out) or left out with the reason. A new table, secret or 
 `tables_test.exs` until it is decided there. In `test/support`: `QPBX.FullCompany` makes a company with a value in every column, `QPBX.OldCell` answers
 as the old cell from a copy of it.
 
-**Events:** none. Audited in both cells: `move.started`, `move.ended`, and Core's `move.paused`, `move.resumed`, `move.gone`, `move.arrived`.
+**Events:** none. Audited in both cells: `move.started`, `move.ended`, and Core's `move.paused`, `move.resumed`, `move.gone`, `move.arrived`, `move.removed`.
 
 **Gotchas:**
 - Both cells need the same tables and columns (`shape`), else a column the new cell does not know would be dropped in silence: 409 until both are upgraded.
@@ -48,7 +60,11 @@ as the old cell from a copy of it.
 - 300,000 calls (250 MB) take PostgreSQL 3 seconds to compare, on each side, and as long again for every 32 MB fetched.
 - A cell that the directory removed keeps what came until it leaves the directory or joins again; the old cell gives it nothing more.
 - During a pause a cell that cannot reach the directory leaves the company paused: it cannot know which side has it.
-- What the old cell writes after the last copy (the record of an emergency call during the pause) does not come yet (M-4).
+- An address needs a DNS record of its own before the certificate can be asked for, and faxes by email one more for `fax.<address>`: any record for the address ends the old cell's wildcard for the names below it.
+- A phone that registered for an hour before the preparation began notices only when it registers again: begin at least that long before the switch.
+- A phone that was off all the time until the copy is gone does not learn of the new cell: give it the new portal's address by hand.
+- `leads_here` asks the cell's name server, which may keep the old answer for the record's lifetime.
+- A cell that left the directory hears no `remove`: a gone company's copy stays there (M-5).
 - People see a paused company as a suspended one until the pages say otherwise (M-5); both cells count a day of billing on the day of the switch (M-5).
-- `QPBX.Core.delete_tenant/2` leaves a company's numbers to the platform and its audit entries without it: not what
-  the old cell needs after a move (M-4).
+- `QPBX.Core.delete_tenant/2` leaves a company's numbers to the platform and releases its names: the old cell removes its copy with `Telephony.remove_moved_tenant/1`.
+- The audit log cannot be changed by the app: the old cell's entries stay there without the company, and get new ids in the new one.

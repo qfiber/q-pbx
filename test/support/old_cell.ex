@@ -88,6 +88,10 @@ defmodule QPBX.OldCell do
   defp answer("rows", %{"table" => name, "buckets" => buckets}, copy),
     do: %{rows: Enum.filter(copy.rows[name], &(bucket(&1) in buckets))}
 
+  # What it recorded later (`late`: rows by table), each time in full.
+  defp answer("late", _, copy),
+    do: %{rows: copy[:late] || %{}, until: copy[:until] || "2027-01-01 10:00:00"}
+
   # Two at a time, as when the first ones are large.
   defp answer("files", %{"keys" => keys}, copy) do
     {here, missing} = Enum.split_with(keys, &is_map_key(copy.files, &1))

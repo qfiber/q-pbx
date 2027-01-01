@@ -110,7 +110,8 @@ if config_env() == :prod do
     disk: [paths: String.split(System.get_env("QPBX_HEALTH_DISK_PATHS", "/ /var/lib/qpbx"))],
     certificate: [
       path: System.get_env("QPBX_TLS_CERT_FILE"),
-      tenants_dir: System.get_env("QPBX_TLS_TENANTS_DIR")
+      tenants_dir: System.get_env("QPBX_TLS_TENANTS_DIR"),
+      mode: System.get_env("QPBX_CERT_MODE")
     ],
     freeswitch: [
       event_socket:

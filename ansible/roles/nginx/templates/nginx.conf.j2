@@ -41,7 +41,7 @@ http {
   # Another cell that fetches a company which moves (QPBX.Moves): its own, for these paths only.
   map "$ssl_client_verify:$ssl_client_s_dn $uri" $qpbx_questions_certificate {
     "~^SUCCESS:CN=Q-PBX directory questions /" $ssl_client_escaped_cert;
-    "~^SUCCESS:CN=[a-z0-9-]+ /move/(buckets|rows|files)$" $ssl_client_escaped_cert;
+    "~^SUCCESS:CN=[a-z0-9-]+ /move/(buckets|rows|files|late)$" $ssl_client_escaped_cert;
     default "";
   }
   map $qpbx_front $qpbx_front_client {

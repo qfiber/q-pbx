@@ -6,7 +6,7 @@ defmodule QPBX.Core.Moving do
   cell's (`QPBX.Core.Reservations`), and it is not resumed.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, SipCredentials, Suspension, Tenant}
+  alias QPBX.Core.{Audit, Did, SipCredentials, Suspension, Tenant}
   alias QPBX.Events
   alias QPBX.Repo
 
@@ -24,23 +24,51 @@ defmodule QPBX.Core.Moving do
     change(id, paused, [moving_at: nil], "move.resumed")
   end
 
-  @doc "It is in the cell of that name now."
-  @spec gone(String.t(), String.t()) :: :ok
-  def gone(id, cell),
-    do:
-      change(
-        id,
-        dynamic([t], is_nil(t.moved_to)),
-        [moving_at: now(), moved_to: cell],
-        "move.gone"
-      )
+  @doc "It is in the cell of that name now, whose portal is at `address`: phones that still fetch their settings here are sent there."
+  @spec gone(String.t(), String.t(), String.t() | nil) :: :ok
+  def gone(id, cell, address) do
+    fields = [moved_to: cell, moved_address: address]
+    # A copy restored from a backup was not paused.
+    Repo.update_all(from(t in Tenant, where: t.id == ^id and is_nil(t.moving_at)),
+      set: [moving_at: now()]
+    )
+
+    change(id, dynamic([t], is_nil(t.moved_to)), fields, "move.gone")
+    # The new cell registers its trunks at the carriers now.
+    trunks_changed(id)
+  end
+
+  @doc "Its rows in the old cell go; its audit entries stay, without the company. Its names are the new cell's: none is released."
+  @spec remove(Tenant.t()) :: {:ok, Tenant.t()} | {:error, term()}
+  def remove(%Tenant{id: id}) do
+    result =
+      Repo.transaction(fn ->
+        case Repo.one(from t in Tenant, where: t.id == ^id, lock: "FOR UPDATE") do
+          %Tenant{moved_to: "" <> _} = t ->
+            Repo.insert!(Audit.entry(@actor, "move.removed", t, %{cell: t.moved_to}))
+            # Without its company a number would be the platform's here.
+            Repo.delete_all(from d in Did, where: d.tenant_id == ^id)
+            Repo.delete!(t)
+
+          _ ->
+            Repo.rollback(:not_gone)
+        end
+      end)
+
+    with {:ok, _} <- result do
+      Events.publish(%Events.TenantsChanged{tenant_id: id, at: DateTime.utc_now()})
+      SipCredentials.announce(id)
+    end
+
+    result
+  end
 
   @doc "In the new cell, in the transaction that wrote it: it is no longer paused. `announce/1` after the commit."
   @spec arrived(String.t()) :: :ok
   def arrived(id) do
     {1, [t]} =
       Repo.update_all(from(t in Tenant, where: t.id == ^id, select: t),
-        set: [moving_at: nil, moved_to: nil]
+        set: [moving_at: nil, moved_to: nil, moved_address: nil]
       )
 
     Repo.insert!(Audit.entry(@actor, "move.arrived", t, %{}))
@@ -53,7 +81,7 @@ defmodule QPBX.Core.Moving do
     now = DateTime.utc_now()
     Events.publish(%Events.TenantsChanged{tenant_id: id, at: now})
     SipCredentials.announce(id)
-    Events.publish(%Events.ConfigChanged{tenant_id: id, kind: "trunks", at: now})
+    trunks_changed(id)
     # Its offices' addresses.
     Events.publish(%Events.FirewallChanged{at: now, reason: "a company came from another cell"})
     :ok
@@ -85,12 +113,20 @@ defmodule QPBX.Core.Moving do
       end)
 
     with {:ok, %{}} <- result do
-      if fields[:moving_at], do: Suspension.end_sessions(%Tenant{id: id})
+      if fields[:moving_at] || fields[:moved_to], do: Suspension.end_sessions(%Tenant{id: id})
       Events.publish(%Events.TenantsChanged{tenant_id: id, at: DateTime.utc_now()})
     end
 
     :ok
   end
+
+  defp trunks_changed(id),
+    do:
+      Events.publish(%Events.ConfigChanged{
+        tenant_id: id,
+        kind: "trunks",
+        at: DateTime.utc_now()
+      })
 
   defp now, do: DateTime.utc_now(:second)
 end

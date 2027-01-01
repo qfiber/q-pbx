@@ -182,14 +182,29 @@ defmodule QPBX.Moves.Arrival do
   @doc "It is here: its files are its own, and what was kept aside goes."
   @spec settle(Move.t()) :: :ok
   def settle(move) do
-    for table <- ~w(move_rows move_files),
-        do: query!("DELETE FROM #{table} WHERE move_id = $1", [uuid(move.id)])
+    :ok = clear(move)
 
     query!("UPDATE moves SET arrived_at = now() AT TIME ZONE 'utc', error = NULL WHERE id = $1", [
       uuid(move.id)
     ])
 
     :ok
+  end
+
+  @doc false
+  def clear(move) do
+    for table <- ~w(move_rows move_files),
+        do: query!("DELETE FROM #{table} WHERE move_id = $1", [uuid(move.id)])
+
+    :ok
+  end
+
+  @doc "Adds the rows of these tables to the company, which is here (`QPBX.Moves.Late`)."
+  @spec write_some(Move.t(), [String.t()]) :: :ok | {:error, {atom(), String.t()}}
+  def write_some(move, names) do
+    Company.in_company(move.organization_id, fn ->
+      Tables.copied() |> Enum.filter(&(&1.name in names)) |> insert_all(move, %{})
+    end)
   end
 
   @doc """
@@ -199,12 +214,12 @@ defmodule QPBX.Moves.Arrival do
           :ok | {:error, {:not_this_company | :no_trunk | :refused, String.t()}}
   def write(move, trunks \\ %{}) do
     Company.in_company(move.organization_id, fn ->
-      with :ok <- known_trunks(move, trunks), do: insert_all(move, trunks)
+      with :ok <- known_trunks(move, trunks), do: insert_all(Tables.copied(), move, trunks)
     end)
   end
 
-  defp insert_all(move, trunks) do
-    Enum.find_value(Tables.copied(), :ok, fn table ->
+  defp insert_all(tables, move, trunks) do
+    Enum.find_value(tables, :ok, fn table ->
       with :ok <- insert(table, move, trunks), do: nil
     end)
   end

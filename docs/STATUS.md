@@ -2720,8 +2720,12 @@ Kamailio gets its real config.
   line and lies; nginx's rules and pace in a container; 300,000 calls compared in 3 seconds. Not between two servers yet (lab from M-4).
 - 2026-12-31: #10, M-3: the switch (`Directory.switch_move/3`): what stands in the way, the pause in the old cell once its calls ended (or were ended), the last copy, and
   the company written in the new cell together with its names on the directory, or not at all; any failure or too long a pause ends the try and the old cell goes on. All
-  tables are now compared with one question. Tested in one installation that is directory and cell, with a simulated old cell; not between servers yet. Next: M-4 (address,
-  certificate, phones, late records, removal in the old cell), then the lab.
+  tables are now compared with one question. Tested in one installation that is directory and cell, with a simulated old cell; not between servers yet.
+- 2027-01-01: #10, M-4: the company's certificate is in the new cell before the switch (asked through the old one), phones register every minute while it is prepared and are refused
+  by the old cell once it is gone, provisioned ones get the new portal, passkeys go on, records written late are fetched, and the old copy is removed after `move_keep_days` (7) or when asked
+  (`Directory.remove_move_copy/2`), never before the new cell fetched what was written late. Lab, a directory and two cells (`lab/done-when/directory-move.mjs`): 27/27, the company paused 3 seconds, a phone that follows the name 2 seconds without a cell. It found what the unit tests could not:
+  the trunks of the old cell were never listed (hidden by the company's row-level security), two cells on one release could take each other for different ones after a restart,
+  nginx kept the other cell's certificate back from the question for late records, and the old copy could go before they were fetched. Next: M-5 (pages in English and Arabic, billing of the month, the guide).
 - 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
   role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
 

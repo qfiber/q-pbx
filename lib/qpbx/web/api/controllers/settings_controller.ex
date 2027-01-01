@@ -83,7 +83,8 @@ defmodule QPBX.Web.Api.SettingsController do
     directory = [
       :directory_names_per_cell,
       :directory_taken_per_hour,
-      :directory_silent_minutes
+      :directory_silent_minutes,
+      :move_keep_days
     ]
 
     hidden =

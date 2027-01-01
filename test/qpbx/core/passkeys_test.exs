@@ -4,6 +4,7 @@ defmodule QPBX.Core.PasskeysTest do
   alias QPBX.Core
   alias QPBX.Core.Sessions
   alias QPBX.FakeAuthenticator, as: Fake
+  alias QPBX.Web.Origin
 
   defp enrolled(account, fake \\ Fake.new()) do
     {challenge, options} = Core.passkey_registration(account)
@@ -158,5 +159,32 @@ defmodule QPBX.Core.PasskeysTest do
     refute Passkeys.origin_ok?("https://q-pbx.org.evil.com", "q-pbx.org")
     assert Passkeys.origin_ok?("http://localhost:4000", "localhost")
     refute Passkeys.origin_ok?("http://localhost:4000", "q-pbx.org")
+  end
+
+  test "of a company that came from another cell: for that cell's domain, on the company's address" do
+    tenant = tenant_fixture()
+    user = user_fixture(tenant)
+    base = Core.sip_base_domain()
+    assert Core.passkeys_here?(user, "portal.example.test")
+    {_, %{rp: %{id: ours}}} = Core.passkey_registration(user)
+
+    moved = "#{tenant.slug}.cell-a.example.test"
+    tenant |> Ecto.Changeset.change(sip_domain: moved) |> Repo.update!()
+    user = Core.get_user(user.id)
+    {challenge, options} = Core.passkey_registration(user)
+    assert options.rp.id == "cell-a.example.test"
+    fake = Fake.new()
+    at = "https://" <> moved
+    {:ok, user, _} = Core.enrol_passkey(user, challenge, Fake.create(fake, options, at))
+    assert {:ok, _} = sign_in(user, fake, 1, origin: at)
+    assert Core.passkeys_here?(user, moved)
+    refute Core.passkeys_here?(user, "portal.example.test")
+    refute Core.passkeys_here?(user, "#{tenant.slug}.#{base}")
+
+    # Nobody else's changed.
+    assert {_, %{rp: %{id: ^ours}}} = Core.passkey_registration(platform_admin_fixture())
+    uri = &URI.parse("https://" <> &1)
+    assert Origin.allowed?(uri.(moved))
+    refute Origin.allowed?(uri.("other.cell-a.example.test"))
   end
 end

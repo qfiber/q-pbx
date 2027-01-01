@@ -9,7 +9,18 @@ defmodule QPBX.Core.Addresses do
   """
   import Ecto.Changeset, except: [change: 1, change: 2]
   import Ecto.Query
-  alias QPBX.Core.{Brand, Changes, Reseller, ResellerAdmin, Reservations, Tenant, User}
+
+  alias QPBX.Core.{
+    Brand,
+    Changes,
+    Reseller,
+    ResellerAdmin,
+    Reservations,
+    Tenant,
+    TenantCertificate,
+    User
+  }
+
   alias QPBX.Repo
 
   @domain ~r/\A(?=.{4,240}\z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]\z/
@@ -130,12 +141,14 @@ defmodule QPBX.Core.Addresses do
   @spec issued?(String.t() | nil) :: boolean()
   def issued?(nil), do: false
 
-  # sobelow_skip ["Traversal.FileModule"]
-  # The folder is the operator's configuration; the name passed `validate/2`.
-  def issued?(domain) do
-    dir = get_in(Application.get_env(:qpbx, QPBX.Web.Health, []), [:certificate, :tenants_dir])
-    dir != nil and File.regular?(Path.join([dir, domain, "fullchain.pem"]))
-  end
+  def issued?(domain), do: TenantCertificate.state(domain) == :issued
+
+  @doc """
+  The domain that a company's default address is under: this installation's, or for one that came from another cell
+  still that cell's (its phones' passwords and people's passkeys are bound to it).
+  """
+  @spec base_of(Tenant.t()) :: String.t()
+  def base_of(%Tenant{} = t), do: String.replace_prefix(t.sip_domain, t.slug <> ".", "")
 
   defp portal_host, do: URI.parse(Application.get_env(:qpbx, :portal_url, "")).host
 end

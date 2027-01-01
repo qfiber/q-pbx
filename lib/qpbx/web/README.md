@@ -13,7 +13,7 @@ usable without a running endpoint).
 (`interval`, and per-check keyword lists `disk`, `certificate` (`path`, and `tenants_dir`: every
 tenant certificate is checked too, and one near expiry, i.e. a failing renewal, is named; so is a
 name still waiting for its DNS record or refused by Let's Encrypt, from the status files of
-`qpbx-acme-tenants`, read by `Health.TenantCertificate.state/2`, which the organization's platform
+`qpbx-acme-tenants`, read by `Core.TenantCertificate.state/2`, which the organization's platform
 page also shows),
 `freeswitch`, `kamailio`, `nginx` (`address`: a TCP connect to 443), `oban_backlog`, `backups`: `status_dir` with the backup jobs' `db.json` and `files.json`, error
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
@@ -364,7 +364,8 @@ to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 nginx which cell a request is for (`X-Original-URI` and the client's own headers; answer in `X-QPBX-Cell`):
 403 for anything nginx passed on for a client.
 
-**A company that moves** (`MoveController`, `QPBX.Moves`): `POST /move/buckets`, `/move/rows`, `/move/files`, only for the cell it goes to, by its certificate; 404 for everyone else.
+**A company that moves** (`MoveController`, `QPBX.Moves`): `POST /move/buckets`, `/move/rows`, `/move/files`, `/move/late`, only for the cell it goes to, by its certificate; 404 for everyone else.
+`GET /.well-known/acme-challenge/:token` (nginx, for a token it has no file of): sends a certificate authority on to that cell; 404 for any other address.
 While it is paused for the switch, `/v1` changes to it answer 409 `moving`.
 
 **Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` shows

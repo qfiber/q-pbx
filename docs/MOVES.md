@@ -1,7 +1,7 @@
 # Moving a company to another cell (#10)
 
-**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 to M-3, a company fetched by the new cell while it works in the old one, then paused and switched. Not
-usable yet: no page starts a move, and in the new cell its address, certificate and phones are M-4.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 to M-4, a company fetched by the new cell while it works in the old one, then paused and
+switched, with its certificate, phones and passkeys, and the old copy removed. Not usable yet: no page starts a move (M-5).** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
 A platform admin starts a move on the directory, on the company's row: "Move to another cell". Both cells are in the same
@@ -23,12 +23,12 @@ People sign in again: sessions are not copied.
 1. **Check.** The page lists what stands in the way and what the admin has to do. Most of it is known only when cell B has the company's rows, so it is
    worked out during the preparation, again and again, and the switch cannot begin while something is refused or not chosen:
    - refused: releases differ, the plan or the reseller is not in cell B, too little disk space (cell B stops fetching files below 10% free), no emergency
-     route in cell B for the company's country, a certificate cell B cannot get by itself (`external` mode without that name; M-4);
+     route in cell B for the company's country, no certificate for the company's address in cell B yet (it asks for one by itself, through cell A; one with its own certificates only, `selfsigned`, needs none);
    - to choose: for each of cell A's own trunks that the company's routes use, the trunk of cell B that takes its place;
    - to do outside Q-PBX: the DNS record; carriers that send the company's numbers to cell A's address, or know
      its trunk by that address; phones set up by hand with `sip.<cell A>` as their proxy, listed by name.
 2. **Prepare**, with the company working as always: the admin adds the DNS record, still leading to cell A, with a
-   lifetime of 60 seconds; cell A tells the company's phones to register every minute. Files and the history (call records, audit log, past
+   lifetime of 60 seconds (and one for `fax.<address>`, if faxes come by email: a record of its own ends cell A's wildcard below it); cell A tells the company's phones to register every minute. Files and the history (call records, audit log, past
    faxes) are copied, for as long as it takes; cut off, it goes on where it was. A record or file deleted meanwhile is deleted in cell B too.
 3. **Move**, when the admin says so or at a time they chose. It begins once the company has no call in progress; after a wait the admin sets,
    they give up, or end the calls (the wait may be up to a day). Before it waits, cell B is brought up to date once more, so that the pause is short. Then:
@@ -41,7 +41,7 @@ People sign in again: sessions are not copied.
    4. Cell B turns the company on. The admin changes the DNS record; the page asks for it and shows when it is seen.
       Cell A drops the phones' registrations and closes their connections, and provisioned phones are told to fetch their settings.
 4. **After.** The page shows which phones have registered in cell B, whether the DNS and the certificate are right, and calls to the
-   company's numbers that still arrive in cell A. Cell A keeps a locked copy for some days, then removes rows and files.
+   company's numbers that still arrive in cell A, whose records cell B fetches. Cell A keeps a locked copy for some days, then removes rows and files, once no call came for 30 minutes and while cell B is well.
 
 **Before the point of no return** any failure ends the pause: the company goes on in cell A as if nothing had happened, and what cell B has stays for the
 next try, until the move is cancelled. Which side it is on is decided by the directory's row alone, so a crash or a cut line at any moment leaves the company in one

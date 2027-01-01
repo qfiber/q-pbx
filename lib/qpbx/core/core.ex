@@ -66,6 +66,7 @@ defmodule QPBX.Core do
       Contact,
       Location,
       ParkingLot,
+      TenantCertificate,
       CallSettings,
       PlatformLimits,
       SharedSettings,
@@ -690,7 +691,10 @@ defmodule QPBX.Core do
   @doc "Pauses a company for its move to another cell, resumes it, or notes that it is there now (`QPBX.Core.Moving`)."
   defdelegate hold_tenant(id), to: QPBX.Core.Moving, as: :hold
   defdelegate resume_tenant_here(id), to: QPBX.Core.Moving, as: :resume
-  defdelegate tenant_gone(id, cell), to: QPBX.Core.Moving, as: :gone
+  defdelegate tenant_gone(id, cell, address), to: QPBX.Core.Moving, as: :gone
+
+  @doc "In the old cell, once it is gone: its rows. `QPBX.Telephony.remove_moved_tenant/1` takes its files too."
+  defdelegate remove_moved_tenant(tenant), to: QPBX.Core.Moving, as: :remove
 
   @doc "In the new cell: in the transaction that wrote it, and after the commit."
   defdelegate tenant_arrived(id), to: QPBX.Core.Moving, as: :arrived
@@ -964,6 +968,7 @@ defmodule QPBX.Core do
   alias QPBX.Core.Passkeys
   defdelegate list_passkeys(account), to: Passkeys, as: :list
   defdelegate passkeys?(account), to: Passkeys, as: :any?
+  defdelegate passkeys_here?(account, host), to: Passkeys, as: :here?
   defdelegate passkey_registration(account), to: Passkeys, as: :registration_options
   defdelegate add_passkey(account, proof, challenge, params, keep), to: Passkeys, as: :add
   defdelegate enrol_passkey(account, challenge, params), to: Passkeys, as: :enrol

@@ -144,7 +144,7 @@ defmodule QPBX.MovesTest do
              Directory.list_moves()
 
     assert %{"stands" => [], "trunks" => nil} = kept
-    assert map_size(kept) == 5
+    assert map_size(kept) == 8
 
     # The old cell has no say in how far the new one is.
     assert {:ok, %{moves: [%{role: "out", certificate: _}]}} =
@@ -206,6 +206,11 @@ defmodule QPBX.MovesTest do
           do: assert({:error, {422, "invalid_request"}} = ask(c, question, params))
 
       assert {:error, {409, "other_release"}} = ask(c, "buckets", %{shape: "x"})
+    end
+
+    test "nginx passes the other cell's certificate on for every question" do
+      conf = File.read!("ansible/roles/nginx/templates/nginx.conf.j2")
+      assert conf =~ "/move/(buckets|rows|files|late)$"
     end
 
     test "an answer in many pieces", c do
