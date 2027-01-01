@@ -133,6 +133,30 @@ defmodule QPBX.Web.AuditTable do
   defp what("billing.months_refused"),
     do: gettext("refused months a cell says are billed on the directory")
 
+  defp what("directory.move_started"), do: gettext("started to move an organization out of")
+  defp what("directory.move_asked"), do: gettext("asked for the switch of an organization out of")
+  defp what("directory.move_began"), do: gettext("began to switch an organization out of")
+  defp what("directory.moved"), do: gettext("switched an organization out of")
+
+  defp what("directory.move_not_switched"),
+    do: gettext("could not switch an organization out of")
+
+  defp what("directory.move_cancelled"),
+    do: gettext("cancelled the move of an organization out of")
+
+  defp what("directory.move_copy_removal"),
+    do: gettext("asked for the removal of a moved organization's copy from")
+
+  defp what("directory.move_copy_removed"),
+    do: gettext("noted that a moved organization's copy is removed from")
+
+  defp what("move.started"), do: gettext("began a move between cells")
+  defp what("move.ended"), do: gettext("ended a move between cells")
+  defp what("move.paused"), do: gettext("paused, for its move to another cell,")
+  defp what("move.resumed"), do: gettext("resumed, since it was not moved,")
+  defp what("move.gone"), do: gettext("handed to another cell")
+  defp what("move.arrived"), do: gettext("took over from another cell")
+  defp what("move.removed"), do: gettext("removed the copy left here of")
   defp what("directory.pass_issued"), do: gettext("opened the cell")
   defp what("directory.account_removed"), do: gettext("removed the directory's account")
 

@@ -15,6 +15,17 @@ defmodule QPBX.Firewall do
 
   def change_entry(attrs \\ %{}), do: Entry.changeset(%Entry{}, attrs)
 
+  @doc "Whether a company's entries, written here from another cell, are such as a company may add."
+  @spec tenant_entries_valid?(String.t()) :: boolean()
+  def tenant_entries_valid?(tenant_id), do: Enum.all?(Store.list(tenant_id: tenant_id), &valid?/1)
+
+  # One that ran out is none any more, and no reason to refuse.
+  defp valid?(%{cidr: cidr, family: family} = entry) do
+    attrs = Map.take(entry, ~w(level tenant_id kind scope cidr reason)a)
+    cs = Entry.changeset(%Entry{}, attrs)
+    cs.valid? and match?(%{cidr: ^cidr, family: ^family}, cs.changes)
+  end
+
   @doc """
   Adds an entry (audited) and tells every node to apply it. With `client_ip` (the address of the
   person making the change), refuses `{:error, :admin_lockout}` when that address could no

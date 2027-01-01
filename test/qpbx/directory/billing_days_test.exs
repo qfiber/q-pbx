@@ -291,6 +291,104 @@ defmodule QPBX.Directory.BillingDaysTest do
     assert String.length(kept) <= 255
   end
 
+  describe "a company that moved" do
+    # Its days 0 to 11 in a, with the first half of the 11th; from the 11th on in b.
+    defp split(c, more \\ %{}) do
+      attrs = Map.merge(%{tenant_id: c.own.id, tenant_name: "Direct"}, more)
+      whole = month(c.plan, attrs)
+      {before, later} = Enum.split(whole, 10)
+      half = month(c.plan, Map.put(attrs, :seconds, %{"local" => 20}), 10..10)
+      {whole, before ++ half, later}
+    end
+
+    defp moved(id, from, to, at) do
+      cell = &Repo.get_by!(Directory.Cell, name: &1).id
+
+      Repo.insert!(%Directory.Move{
+        organization_id: id,
+        from_cell_id: cell.(from),
+        to_cell_id: cell.(to),
+        state: "moved",
+        moved_at: at
+      })
+    end
+
+    defp days_in do
+      for d <- Repo.all(from d in Day, order_by: d.day), into: %{} do
+        {d.day.day, {Repo.get!(Directory.Cell, d.cell_id).name, d.seconds["local"]}}
+      end
+    end
+
+    test "has one statement, the same as if it had not, whichever cell is asked first", c do
+      {whole, old, new} = split(c)
+      percent = &%{discounts: [%{tenant_id: c.own.id, percent: &1}]}
+      joined(%{"a" => holds(whole, percent.("10"))})
+      :ok = BillingDays.collect(@today)
+      {:ok, [_]} = drafts()
+      one = figures()
+
+      for {from, to} <- [{"b", "d"}, {"f", "e"}] do
+        Repo.delete_all(Statement)
+        Repo.delete_all(Day)
+        Repo.delete_all(Source)
+        Repo.delete_all(Directory.Move)
+        Repo.update_all(Directory.Cell, set: [removed_at: ~U[2026-04-30 00:00:00Z]])
+        # The old cell still says the discount it had.
+        joined(%{from => holds(old, percent.("3")), to => holds(new, percent.("10"))})
+        moved(c.own.id, from, to, ~U[2026-04-11 09:00:00Z])
+
+        # The second time around changes nothing.
+        for _ <- 1..2 do
+          :ok = BillingDays.collect(@today)
+          assert source(from).given and source(to).given
+          assert source(from).refused == nil and source(to).refused == nil
+          assert source(from).behind == [] and source(to).behind == []
+          days = days_in()
+          assert map_size(days) == 30
+          assert {days[10], days[11], days[12]} == {{from, 61}, {to, 61}, {to, 61}}
+          Repo.update_all(Source, set: [given: false, until: nil])
+        end
+
+        Repo.update_all(Source, set: [given: true])
+        assert {:ok, [_]} = Billing.draft_statements(@april)
+        assert figures() == one
+      end
+    end
+
+    test "back again: each day from the cell it was in at its end; a cell it was never in gives none",
+         c do
+      attrs = %{tenant_id: c.own.id, tenant_name: "Direct"}
+      here = &month(c.plan, Map.put(attrs, :seconds, %{"local" => &1}), &2)
+
+      joined(%{
+        "a" => holds(here.(1, 0..9) ++ here.(1, 20..29)),
+        "b" => holds(here.(2, 9..20)),
+        "d" => holds(here.(3, 0..29))
+      })
+
+      moved(c.own.id, "a", "b", ~U[2026-04-10 09:00:00Z])
+      moved(c.own.id, "b", "a", ~U[2026-04-21 09:00:00Z])
+      :ok = BillingDays.collect(@today)
+      days = days_in()
+
+      assert for(n <- [9, 10, 20, 21, 30], do: days[n]) ==
+               [{"a", 1}, {"b", 2}, {"b", 2}, {"a", 1}, {"a", 1}]
+
+      assert source("d").refused =~ "in another cell: Direct"
+    end
+
+    test "after the month: its discount is the one of the cell it is in, also once the old one has no more of it",
+         c do
+      whole = month(c.plan, %{tenant_id: c.own.id, tenant_name: "Direct"})
+      has = %{discounts: [%{tenant_id: c.own.id, percent: "10"}]}
+      joined(%{"a" => holds(whole), "b" => holds([], has)})
+      moved(c.own.id, "a", "b", ~U[2026-05-01 09:00:00Z])
+      :ok = BillingDays.collect(@today)
+      assert {:ok, [%{discount_percent: percent}]} = drafts()
+      assert Decimal.equal?(percent, 10)
+    end
+  end
+
   describe "in the middle of a month" do
     test "joined: the whole month, but not what the cell approved; earlier months are its own",
          c do

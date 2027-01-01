@@ -259,6 +259,10 @@ defmodule QPBX.Directory.Membership do
 
   defp now, do: System.monotonic_time(:millisecond)
 
+  @doc "This cell's certificate and key for a connection, or nil in no directory."
+  @spec identity() :: keyword() | nil
+  def identity, do: with(%__MODULE__{} = m <- get(), do: identity(m))
+
   defp identity(m), do: [cert: m.certificate, key: {:ECPrivateKey, m.private_key}]
 
   defp origin(address) do

@@ -169,6 +169,19 @@ defmodule QPBX.Core.Reservations do
   @spec all() :: Enumerable.t()
   def all, do: Stream.flat_map(@sources, &rows/1)
 
+  @doc "All names of a company here, each as `digest/1`."
+  @spec digests(String.t()) :: [String.t()]
+  def digests(tenant_id),
+    # The ports of one device share its MAC.
+    do: {:organization, tenant_id} |> entries() |> Enum.map(&digest/1) |> Enum.uniq()
+
+  @doc "A name in 16 characters, to compare many in one request."
+  # shortcut: a request to the directory takes 1 MB, some 50,000 names of one company; ask in parts when one has more.
+  @spec digest(%{:kind => String.t(), :value => String.t(), optional(any()) => any()}) ::
+          String.t()
+  def digest(%{kind: kind, value: value}),
+    do: :sha256 |> :crypto.hash("#{kind} #{value}") |> binary_part(0, 12) |> Base.encode64()
+
   defp reserved(changesets, actor, write, ticket) do
     {old, current, new} = names(changesets)
     kept = Enum.map(current, &elem(&1, 2))
@@ -231,7 +244,8 @@ defmodule QPBX.Core.Reservations do
   defp entries({:organization, id}) do
     for {_, schema, field, owners} = source <- @sources,
         owned = Enum.reduce(owners, dynamic(false), &dynamic([s], field(s, ^&1) == ^id or ^&2)),
-        row <- Repo.all(from s in set(schema, field), where: ^owned),
+        row <-
+          Repo.all(from s in set(schema, field), where: ^owned, select: map(s, ^[field | owners])),
         do: entry(source, row)
   end
 
@@ -290,10 +304,21 @@ defmodule QPBX.Core.Reservations do
   end
 
   defp set(schema, field) do
-    set = from s in schema, where: not is_nil(field(s, ^field))
+    set = schema |> where([s], not is_nil(field(s, ^field))) |> not_gone(schema)
 
     if :from_directory in schema.__schema__(:fields),
       do: where(set, [s], not s.from_directory),
+      else: set
+  end
+
+  # A company that went to another cell has its names there.
+  defp not_gone(set, Tenant), do: where(set, [s], is_nil(s.moved_to))
+
+  defp not_gone(set, schema) do
+    gone = from t in Tenant, where: not is_nil(t.moved_to), select: t.id
+
+    if :tenant_id in schema.__schema__(:fields),
+      do: where(set, [s], is_nil(s.tenant_id) or s.tenant_id not in subquery(gone)),
       else: set
   end
 

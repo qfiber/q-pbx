@@ -32,8 +32,8 @@ monthly drafts and their approval.
   `days_for_directory(from, to)`: the answer to the directory's question, with the ids of those companies, the companies on this
   cell's own approved statements and the discounts of those without a reseller.
 - **On the directory** (`Source`, a row per cell and month): `QPBX.Directory.BillingDays` brings the days with `open_cell_months/3`,
-  `cell_billed_since/3`, `wanted_days/3` (an older month once a day), `take_days/4` (in place of what was given of those days; at most 10,000 companies a cell and month),
-  `approved_in_cell/2`, `cell_discounts/2`, `cell_gave_none/2`, `cell_gone/1` (removed), `cells_of_days/1` and `billable_plans/0`. `over_cells?/0`: whether this is, or was, a directory with days of a cell or a cell of one.
+  `cell_billed_since/3`, `wanted_days/3` (an older month once a day), `take_days/4` (in place of what was given of those days; at most 10,000 companies a cell and month; of companies that moved, `yielding` are days that another cell's take the place of),
+  `approved_in_cell/2`, `cell_discounts/3` (a company that moved has the one of the cell it is in now for its days in the others too), `cell_gave_none/2`, `cell_gone/1` (removed), `cells_of_days/1` and `billable_plans/0`. `over_cells?/0`: whether this is, or was, a directory with days of a cell or a cell of one.
   `days_left_over(joined)` and `drop_days(cell, actor)` (`LeftOver`; `billing.days_dropped`) are behind `Directory.cells_left_over/0` and `drop_days/2`: whole months only, none with a
   company of the cell on an approved statement; drafts with its companies are removed until they are made again. A month the cell also gave under another name (`behind`) stays too. Months a cell claims from before it was known here (`Claims`, `claimed`): `claimed_months/0`,
   `accept_months(cell_id, from, actor)` and `refuse_months/3` (`billing.months_accepted`, `billing.months_refused`; `from`: the first one the admin saw, else `:changed`),

@@ -16,6 +16,7 @@ defmodule QPBX.Release do
       QPBX.Firewall,
       QPBX.Web,
       QPBX.Migration,
+      QPBX.Moves,
       QPBX.Notify,
       QPBX.Storage,
       QPBX.Telephony
@@ -298,10 +299,18 @@ defmodule QPBX.Release do
     :ok
   end
 
-  @doc "Prints every address of companies and resellers, one per line (for their certificates)."
+  @doc """
+  Prints every address of companies and resellers, one per line (for their certificates); after one that comes from another
+  cell that cell's host, which passes the certificate authority's question on while the address leads there.
+  """
   def list_sip_domains do
     with_db(fn ->
-      Enum.each(QPBX.Core.certificate_domains(), &IO.puts/1)
+      coming = QPBX.Moves.coming_domains()
+
+      for d <- Enum.uniq(QPBX.Core.certificate_domains() ++ Map.keys(coming)),
+          do: IO.puts(String.trim_trailing("#{d} #{coming[d]}"))
+
+      :ok
     end)
   end
 

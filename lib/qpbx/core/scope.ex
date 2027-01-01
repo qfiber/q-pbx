@@ -76,6 +76,8 @@ defmodule QPBX.Core.Scope do
       {:ok, result} -> result
       # The function's own {:error, _}, after the rollback.
       {:error, {:error, _} = error} -> error
+      # `QPBX.Core.Audit` refused it.
+      {:error, reason} -> {:error, reason}
     end
   end
 end

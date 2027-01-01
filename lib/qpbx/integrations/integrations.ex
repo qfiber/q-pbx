@@ -58,6 +58,13 @@ defmodule QPBX.Integrations do
   @doc "The bus event modules webhooks and the event stream carry."
   defdelegate event_sources(), to: Webhooks.Event, as: :sources
 
+  @doc "Queues what a company that came from another cell still has to send, webhooks and its CRM's calls, in the caller's transaction."
+  @spec take_up(String.t()) :: :ok
+  def take_up(tenant_id) do
+    Webhooks.take_up(tenant_id)
+    Crm.take_up(tenant_id)
+  end
+
   ## Webhooks (tenant scope; see QPBX.Integrations.Webhooks)
 
   defdelegate webhook_event_types(), to: Webhooks.Event, as: :types

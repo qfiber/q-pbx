@@ -1,5 +1,6 @@
 defmodule QPBX.Core.Audit do
   @moduledoc "Writes audit entries inside the same transaction as the change."
+  import Ecto.Query, only: [from: 2]
   alias Ecto.Multi
   alias QPBX.Core.{ApiKey, AuditLog, Did, PlatformAdmin, Reseller, ResellerAdmin, Tenant, User}
 
@@ -26,6 +27,8 @@ defmodule QPBX.Core.Audit do
     case QPBX.Repo.transaction(multi) do
       {:ok, results} -> {:ok, Map.fetch!(results, step)}
       {:error, _step, reason, _} -> {:error, reason}
+      # Rolled back by `entry/4`.
+      {:error, reason} -> {:error, reason}
     end
   end
 
@@ -35,6 +38,7 @@ defmodule QPBX.Core.Audit do
     # or a system job acting in a tenant).
     tenant_id = tenant_of(target) || tenant_of(actor) || tenant_of(changes)
     tenant = tenant(target, tenant_id)
+    if tenant, do: not_moving(tenant, actor)
 
     %AuditLog{
       tenant_id: tenant_id,
@@ -50,6 +54,15 @@ defmodule QPBX.Core.Audit do
       changes: clean(changes)
     }
   end
+
+  # Every change of an admin's or a key's has its entry in the same transaction: the one place that refuses them all.
+  defp not_moving(%{id: id}, actor) when not is_tuple(actor) do
+    # Locked: a pause waits for the changes that are being written.
+    paused = from t in Tenant, where: t.id == ^id, select: t.moving_at, lock: "FOR SHARE"
+    if QPBX.Repo.in_transaction?() and QPBX.Repo.one(paused), do: QPBX.Repo.rollback(:moving)
+  end
+
+  defp not_moving(_tenant, _system), do: :ok
 
   defp actor_label(%{name: name, email: email}) when is_binary(name),
     do: label("#{name} (#{email})")

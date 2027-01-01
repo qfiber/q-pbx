@@ -144,6 +144,7 @@ defmodule QPBX.Fax.Sending do
   def prepare(fax_id) do
     with %Record{direction: "out", original_key: key} = f when is_binary(key) <-
            Repo.get(Record, fax_id),
+         false <- f.tenant_id in Core.moving_tenants() && {:error, :moving},
          {:ok, doc} <- QPBX.Storage.get(key),
          {:ok, kind} <- kind(doc),
          dir = QPBX.Storage.temp_dir(),
@@ -165,6 +166,19 @@ defmodule QPBX.Fax.Sending do
       %Record{} -> {:error, :gone}
       other -> other
     end
+  end
+
+  @doc false
+  def count_of(tid, ids),
+    do: Repo.aggregate(from(f in Record, where: f.tenant_id == ^tid and f.id in ^ids), :count)
+
+  @doc false
+  def waiting(tid) do
+    Repo.all(
+      from f in Record,
+        where: f.tenant_id == ^tid and f.direction == "out" and f.status in ["queued", "sending"],
+        select: f.id
+    )
   end
 
   # sobelow_skip ["Traversal.FileModule"]

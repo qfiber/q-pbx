@@ -35,7 +35,9 @@ defmodule QPBX.Provisioning.Settings do
   @doc "The settings for a device; `base_url` is the portal's (`https://<portal>`)."
   @spec build(map(), String.t()) :: t()
   def build(d, base_url) do
-    prov_url = base_url <> "/prov"
+    # Its company is in another cell now: that one's portal, which knows its own edges.
+    gone_to = d.tenant.moved_address
+    prov_url = (gone_to || base_url) <> "/prov"
 
     %{
       name: d.extension.name || d.extension.number,
@@ -44,7 +46,7 @@ defmodule QPBX.Provisioning.Settings do
       domain: d.tenant.sip_domain,
       port: 5061,
       register_seconds: 120,
-      proxies: proxies(),
+      proxies: if(gone_to, do: nil, else: proxies()),
       voicemail: d.voicemail_code || "*97",
       pickup: d[:pickup_code] || "**",
       keys: keys(d.device),

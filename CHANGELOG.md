@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- With several cells under one directory, a platform admin moves an organization from one cell to another: **Move** next to it in the list of organizations. It is copied while it works, then switched with a short pause. Its address, numbers, passwords, recordings, voicemail and call records stay. (#10)
+
 ## [v1.0.0] - 2027-01-01
 
 The first stable release. Q-PBX has run real phone service in production for two weeks without a

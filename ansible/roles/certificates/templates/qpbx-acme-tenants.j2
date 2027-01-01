@@ -5,6 +5,8 @@
 # Certificates land in {{ qpbx_tls_dir }}/tenants/<domain>/; nginx and Kamailio use them by SNI.
 # Let's Encrypt is asked only once the domain resolves to the portal's address (or this server's):
 # until then <domain>/waiting says why, for the portal, and the timer looks again in 5 minutes.
+# An address may have a host after it: of a company that comes from the cell there, or came. While it leads to that cell,
+# the authority's question is passed on from there.
 # A refusal is written to <domain>/failed and not tried again for an hour (Let's Encrypt allows 5
 # failed validations per name an hour).
 set -eu
@@ -25,11 +27,12 @@ drop() {
 [ -s "$1" ] && for dir in {{ qpbx_tls_dir }}/tenants/*/; do
   [ -d "$dir" ] || continue
   domain=$(basename "$dir")
-  grep -qxF "$domain" "$1" && continue
+  cut -d' ' -f1 "$1" | grep -xF "$domain" >/dev/null && continue
   drop "$domain"
 done
-while read -r domain; do
+while read -r domain via; do
   case $domain in *[!a-z0-9.-]*|'') continue ;; esac
+  case $via in *[!a-z0-9.-]*) via= ;; esac
 {% if qpbx_cert_mode == 'wildcard' %}
   # The wildcard certificate covers the default addresses.
   case $domain in *.{{ qpbx_domain }}) continue ;; esac
@@ -51,7 +54,8 @@ while read -r domain; do
     echo "no DNS record for $domain; point it at $target" > "$dir/waiting"
     continue
   fi
-  if ! echo "$found" | grep -qxF "$here"; then
+  if ! echo "$found" | grep -qxF "$here${via:+
+$(addrs "$via" | head -20)}"; then
     echo "$domain points at $(echo "$found" | paste -sd ' '), not at this server ($target)" > "$dir/waiting"
     continue
   fi

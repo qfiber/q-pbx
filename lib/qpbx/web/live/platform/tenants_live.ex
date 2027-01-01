@@ -6,6 +6,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.{Core, Directory}
+  alias QPBX.Web.TenantParts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -226,6 +227,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
                 {t.name}
               </.link>
               <span class="block text-xs text-muted truncate" dir="ltr">{t.sip_domain}</span>
+              <TenantParts.moving tenant={t} />
             </div>
           </div>
         </:col>

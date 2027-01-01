@@ -1,7 +1,7 @@
 defmodule QPBX.Web.SessionController do
   use QPBX.Web, :controller
   alias QPBX.{Core, Directory}
-  alias QPBX.Web.{Auth, LoginProtection, SsoController}
+  alias QPBX.Web.{Auth, LiveHelpers, LoginProtection, SsoController}
 
   plug :put_view, QPBX.Web.AuthHTML
   plug LoginProtection when action in [:new, :create]
@@ -20,6 +20,9 @@ defmodule QPBX.Web.SessionController do
 
         {:error, :suspended} ->
           render_login(conn, suspended(audience(conn)))
+
+        {:error, :moving} ->
+          render_login(conn, LiveHelpers.moving())
 
         {:error, :disabled} ->
           render_login(conn, gettext("Your account is disabled. Ask your administrator."))

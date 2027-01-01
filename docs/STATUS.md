@@ -2735,6 +2735,36 @@ Kamailio gets its real config.
   Three came from upgrades and do not count: two rolled back by themselves (2026-12-16, 2026-12-29), and "The firewall is not taking changes" for a minute (2027-01-01). The last was a false alarm,
   fixed: the upgrade restarted `qpbx-fwd` in the middle of a sync, and the next try came only a minute later; now after 5 seconds. Lab: the helper away for
   3 s during a sync raised the alert before and no longer does; a helper that stays down still raises it.
+- 2026-12-31: #10, moving a company to another cell: the design approved (`docs/MOVES.md`) and M-1 built, `lib/qpbx/moves/`: 69 tables
+  read out of a cell and written into another in one transaction, secrets encrypted again with that cell's key, files kept under
+  their keys; tests fill every column of every table and compare. Not on a server yet.
+- 2026-12-31: #10, M-2: the new cell fetches a company while it works in the old one, directly, compares, goes on after a cut and follows what changes or is
+  deleted (`Directory.start_move/3`, `/directory/moves`, `/move/*`; pace `move_mbit_per_second`). Tested against a simulated old cell over HTTPS that cuts the
+  line and lies; nginx's rules and pace in a container; 300,000 calls compared in 3 seconds. Not between two servers yet (lab from M-4).
+- 2026-12-31: #10, M-3: the switch (`Directory.switch_move/3`): what stands in the way, the pause in the old cell once its calls ended (or were ended), the last copy, and
+  the company written in the new cell together with its names on the directory, or not at all; any failure or too long a pause ends the try and the old cell goes on. All
+  tables are now compared with one question. Tested in one installation that is directory and cell, with a simulated old cell; not between servers yet.
+- 2027-01-01: #10, M-4: the company's certificate is in the new cell before the switch (asked through the old one), phones register every minute while it is prepared and are refused
+  by the old cell once it is gone, provisioned ones get the new portal, passkeys go on, records written late are fetched, and the old copy is removed after `move_keep_days` (7) or when asked
+  (`Directory.remove_move_copy/2`), never before the new cell fetched what was written late. Lab, a directory and two cells (`lab/done-when/directory-move.mjs`): 27/27, the company paused 3 seconds, a phone that follows the name 2 seconds without a cell. It found what the unit tests could not:
+  the trunks of the old cell were never listed (hidden by the company's row-level security), two cells on one release could take each other for different ones after a restart,
+  nginx kept the other cell's certificate back from the question for late records, and the old copy could go before they were fetched. Next: M-5 (pages in English and Arabic, billing of the month, the guide).
+- 2027-01-01: moving a company between cells (#10), M-5, first part: the month's statement of a company that moved. The directory takes its days from every cell it was in, the day of the
+  switch from the new one, also when a cell had given its month whole (they were refused before, and not billed); the old cell stops counting it once it is gone; its discount goes along.
+  Tests only. Next: the pages, a paused company shown as moving, the guide.
+- 2027-01-01: moving a company between cells (#10), M-5 done: the directory's pages (English, Arabic) list, start, switch, cancel and follow a move, with what stands in the way, the DNS
+  records and the phones and carriers to change by hand. In a cell a company that moves says so (not "suspended") to admins, its people and its keys, and nothing of it is changed there. Found on the way:
+  the copy left behind counted toward its reseller's limits and in the directory's lists; a cell that left the directory could never remove one (a platform admin can now). Guide page, no `/v1` for moves.
+  Lab (`directory-move.mjs`, now through the pages in Chrome): 39 passed; paused 3 s, a phone without a cell for 2 s. Not seen in the lab: a switch planned for later, and deleting a copy after leaving the
+  directory (tests only). Next: M-6, main merged in, one bug and one security review of the whole, the done-when.
+- 2027-01-01: moving a company between cells (#10), M-6, first part: one bug and one security review of the whole, and their findings fixed with tests. The new cell checks every
+  row it is handed (`QPBX.Moves.Accept`), the directory only hands over names that were the company's; a copy goes before the next move to a third cell, and stays when the new cell lost the
+  company again; an interrupted removal goes on; messages stored during the pause follow; a cancelled move's files go beside the other moves; the old cell tells the company nothing more. Next: the lab check with faults.
+- 2027-01-01: moving a company between cells (#10), M-6, second part: the fixes looked at once more, and what that found fixed with tests: a company with two ports of one adapter, or an alert
+  sent to the platform's own recipients, could not move; every text that reaches a FreeSWITCH command is checked in the new cell, late records too, and a line break cannot begin another command;
+  late records go on after a cell joined again, after a fetch that was cut off, and for a company deleted meanwhile. New lab check `lab/done-when/directory-move-faults.mjs` (line cut, each cell
+  and the directory stopped or killed at each step, there and back) 22 of 22, and `directory-move.mjs` 39 of 39, both on the build
+  with these fixes. By tests only: the two ports of one adapter, the alert to the platform's recipients, a cell that joined again. M-6 is done; merged after v1.0.0, for the release after it.
 
 ## Next
 

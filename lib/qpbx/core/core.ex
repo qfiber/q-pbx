@@ -66,6 +66,7 @@ defmodule QPBX.Core do
       Contact,
       Location,
       ParkingLot,
+      TenantCertificate,
       CallSettings,
       PlatformLimits,
       SharedSettings,
@@ -614,6 +615,7 @@ defmodule QPBX.Core do
 
   alias QPBX.Core.Addresses
   defdelegate address_owner(host), to: Addresses, as: :owner
+  defdelegate free_address?(host, tenant_id), to: Addresses, as: :free_for?
   defdelegate custom_domain?(host), to: Addresses, as: :custom?
   defdelegate default_host(account), to: Addresses
   defdelegate certificate_domains(), to: Addresses, as: :all
@@ -684,14 +686,43 @@ defmodule QPBX.Core do
 
   def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: [:plan, :reseller])
 
-  @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out."
+  @doc "The free part of the disk that `path` is on, in percent: `{:ok, percent}` or `{:error, text}`."
+  defdelegate free_percent(path), to: QPBX.Core.Disk
+
+  @doc "Pauses a company for its move to another cell, resumes it, or notes that it is there now (`QPBX.Core.Moving`)."
+  defdelegate hold_tenant(id), to: QPBX.Core.Moving, as: :hold
+  defdelegate resume_tenant_here(id), to: QPBX.Core.Moving, as: :resume
+  defdelegate tenant_gone(id, cell, address), to: QPBX.Core.Moving, as: :gone
+
+  @doc "In the old cell, once it is gone: its rows. `QPBX.Telephony.remove_moved_tenant/1` takes its files too."
+  defdelegate remove_moved_tenant(tenant), to: QPBX.Core.Moving, as: :remove
+
+  @doc "In the new cell, in the transaction that wrote it: whether its addresses and trunks are as this cell would take them; its names as the directory compares them."
+  defdelegate check_arrival(id), to: QPBX.Core.ArrivalCheck, as: :run
+  defdelegate tenant_name_digests(id), to: QPBX.Core.Reservations, as: :digests
+  defdelegate name_digest(name), to: QPBX.Core.Reservations, as: :digest
+
+  @doc "As `check_arrival/1`, only the texts that reach a command: for records that come later."
+  @spec check_arrival_texts(String.t()) :: :ok | {:error, String.t()}
+  defdelegate check_arrival_texts(id), to: QPBX.Core.ArrivalCheck, as: :texts
+
+  @doc "In the new cell: in the transaction that wrote it, and after the commit."
+  defdelegate tenant_arrived(id), to: QPBX.Core.Moving, as: :arrived
+  defdelegate announce_arrival(id), to: QPBX.Core.Moving, as: :announce
+
+  @doc "The companies paused to move or gone, whose own calls and faxes nobody places; and those only paused."
+  defdelegate moving_tenants(), to: QPBX.Core.Moving, as: :ids
+  defdelegate paused_tenants(), to: QPBX.Core.Moving, as: :paused
+
+  @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out, and the copy of one that moved to another cell."
   @spec count_by_tenant() :: %{String.t() => %{extensions: integer(), numbers: integer()}}
   def count_by_tenant do
     count = fn schema ->
       Map.new(
         Repo.all(
           from r in schema,
-            where: not is_nil(r.tenant_id),
+            join: t in Tenant,
+            on: t.id == r.tenant_id and is_nil(t.moved_to),
             group_by: r.tenant_id,
             select: {r.tenant_id, count()}
         )
@@ -779,6 +810,9 @@ defmodule QPBX.Core do
   """
   def delete_tenant(%Tenant{suspended_by: "platform"}, %{reseller_id: r}) when is_binary(r),
     do: {:error, :suspended_by_platform}
+
+  # Its files would go before anything else notices.
+  def delete_tenant(%Tenant{moving_at: %DateTime{}}, _actor), do: {:error, :moving}
 
   def delete_tenant(%Tenant{} = tenant, actor) do
     Reservations.delete({:organization, tenant.id}, fn ->
@@ -945,6 +979,7 @@ defmodule QPBX.Core do
   alias QPBX.Core.Passkeys
   defdelegate list_passkeys(account), to: Passkeys, as: :list
   defdelegate passkeys?(account), to: Passkeys, as: :any?
+  defdelegate passkeys_here?(account, host), to: Passkeys, as: :here?
   defdelegate passkey_registration(account), to: Passkeys, as: :registration_options
   defdelegate add_passkey(account, proof, challenge, params, keep), to: Passkeys, as: :add
   defdelegate enrol_passkey(account, challenge, params), to: Passkeys, as: :enrol
@@ -1196,6 +1231,7 @@ defmodule QPBX.Core do
   defdelegate list_trunks(scope), to: Trunks, as: :list
   defdelegate trunk_choices(scope), to: Trunks, as: :choices
   defdelegate registration_trunks(), to: Trunks
+  defdelegate trunk_address_taken?(hosts), to: Trunks, as: :address_taken?
   defdelegate get_trunk!(scope, id), to: Trunks, as: :get!
 
   defdelegate change_trunk(trunk \\ %QPBX.Core.Trunk{addresses: []}, attrs \\ %{}),
@@ -1275,6 +1311,9 @@ defmodule QPBX.Core do
   defdelegate delete_emergency_route(scope, id, actor), to: Numbering, as: :delete_emergency
   defdelegate emergency_callers(), to: Numbering
   defdelegate emergency_coverage(), to: Numbering
+
+  @doc "Whether an emergency call of a company in this country (calling code; nil: the platform's) has a route here."
+  defdelegate emergency_route?(country_code), to: Numbering
   defdelegate emergency_numbers(tid), to: Numbering
   defdelegate emergency_clashes(), to: Numbering
 

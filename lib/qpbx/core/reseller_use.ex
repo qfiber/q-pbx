@@ -16,9 +16,15 @@ defmodule QPBX.Core.ResellerUse do
   @doc "What each of these resellers has in this installation."
   @spec here([String.t()]) :: %{String.t() => t()}
   def here(ids) do
-    tenants = from t in Tenant, where: t.reseller_id in ^ids
+    # Not the copy of one that moved to another cell, which counts it.
+    tenants = from t in Tenant, where: t.reseller_id in ^ids and is_nil(t.moved_to)
+    gone = from t in Tenant, where: not is_nil(t.moved_to), select: t.id
     extensions = from t in tenants, join: e in Extension, on: e.tenant_id == t.id
-    numbers = from d in Did, where: d.reseller_id in ^ids
+
+    numbers =
+      from d in Did,
+        where: d.reseller_id in ^ids,
+        where: is_nil(d.tenant_id) or d.tenant_id not in subquery(gone)
 
     for {kind, of} <- [tenants: tenants, extensions: extensions, numbers: numbers],
         {id, n} <-

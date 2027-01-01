@@ -250,3 +250,5 @@ had. Unknown until a phone is here: TLS's value in `sip-transport-user`, SRTP's 
 phones connect with the TLS nginx accepts, split messages (`fragment`), the time items.
 
 **Events:** none yet.
+
+**A company that moved to another cell** (#10): `provision_all(tenant_id)` tells all its phones to fetch their settings, which then name the new cell's portal (`tenants.moved_address`).

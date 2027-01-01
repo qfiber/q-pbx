@@ -42,7 +42,8 @@ defmodule QPBX.Fax.ByMail do
 
     with [number, "fax." <> domain] <- String.split(address, "@"),
          tid when is_binary(tid) <- Core.tenant_id_for_domain(domain),
-         true <- Core.plan_feature?(Core.get_tenant(tid), "fax") do
+         %{moving_at: nil} = tenant <- Core.get_tenant(tid),
+         true <- Core.plan_feature?(tenant, "fax") do
       to =
         case Core.to_e164(scope(tid), number) do
           {:ok, to} -> to
@@ -51,6 +52,8 @@ defmodule QPBX.Fax.ByMail do
 
       {:ok, %{address: address, tenant_id: tid, to: to}}
     else
+      # On its way to another cell: by the next try its address leads there.
+      %{moving_at: _} -> {:error, "450 4.3.2 Try again later"}
       _ -> {:error, "550 5.1.1 No faxes are sent from this address"}
     end
   end

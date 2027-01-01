@@ -30,7 +30,7 @@ defmodule QPBX.Core.SharedSettings do
 
   @settings ~w(billing_currency date_format clock)a
   # The directory's own use.
-  @not_limits ~w(id directory_names_per_cell directory_taken_per_hour directory_silent_minutes)a
+  @not_limits ~w(id directory_names_per_cell directory_taken_per_hour directory_silent_minutes move_keep_days)a
   @not_rows ~w(id tenant_id from_directory inserted_at updated_at)a
   # What call control hears of a kind (`QPBX.Events.ConfigChanged`); the others are read when needed.
   @announced %{

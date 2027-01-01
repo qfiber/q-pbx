@@ -135,13 +135,24 @@ the process list and in sudo's log; for a first cell the yes too, or `:yes` as s
 `/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`),
 `/directory/hand_up` (`part`, `parts`, `hash`, `data`, or nothing to ask only: answers `state` and maybe `refused`; 422 `invalid_request`),
 `/directory/shares` (`shares`: `id`, `calls`, `share`, `grant`, `asking`, `proof`, 500 at most; answers `shares`: `id`, `share`, `grant`, `proof`;
-422 `invalid_request`), and
+422 `invalid_request`), `/directory/moves` (`moves`, by `id`: `ready` (the try it did its part of) and `trunks` (`id`, `name`); of those into this cell `rows_total`, `rows_done`, `files_total`, `files_done`,
+`files_missing`, `prepared_at`, `error`, `stands`, `arrived`, `certificate`, `dns` (`name`, `here`, `addresses`), `phones` (`online`, `away`), of the others `phones`, `carriers`, `online`, and once switched `calls`, `last_call`, `removed`;
+answers `moves`: `id`, `organization`, `role`, `peer`, `state`, `try`, `hold`, and `address`, `trunks` or `certificate`, `end_calls`, `remove`; 422 `invalid_request`), `/directory/moves/switch` (`move`,
+`try`, or with a `problem` to give up; `done`: false when the try is over), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
 at the directory, ask again; the heartbeat's counts and the shares too).
 `GET /internal/directory/cell` (nginx's `auth_request` only): always 200, the cell's host and port in `X-QPBX-Cell`,
 or no such header.
+
+**Moves** (`Moves`, table `directory_moves`; `docs/MOVES.md`): `start_move(organization_id, cell_name, actor)`, `cancel_move(id, actor)`, `list_moves()`,
+audited (`directory.move_started`, `directory.move_cancelled`); `remove_move_copy(id, actor)` has the old cell remove its copy at once
+(`directory.move_copy_removal`, then `directory.move_copy_removed`), as does starting a move back there, while one to a third cell is refused until that copy is gone (`:old_copy`); one company at a time between two cells; a cell's removal ends its moves that are not switched.
+`switch_move(id, attrs, actor)` asks for the switch, now or at `begin_at` (`MoveSwitch`, which has the order of it; `directory.move_asked`, `move_began`, `move_not_switched`, `moved`);
+`move_blocked(move)`: what stands in the way. In the new cell `ask_switch(id, try, names_or_problem)`: the digests of the names it wrote, each of which must be the company's in the old cell, or why it cannot take it. The switch gives the company's index entries to the new cell
+(`Index.hand_over/4`), whose next whole list does not free them before it said that the company `arrived`. Said not to be there any more (restored from a backup), the old copy stays; an old cell that was removed is named to the new one only until the company is there. `moves_of(cell, said)` answers a cell,
+which asks with `ask_moves(said)`, and another cell with `ask_other_cell(address, path, body, opts)`; `signed_fingerprint(escaped_pem)` tells who asks it. The company's data never comes here.
 
 **Alerts** (`Watch`, on the directory's leader, every 30 seconds; the alerts themselves: `QPBX.Notify.CellAlerts`):
 - **A silent cell:** one that joined and was not heard of for `directory_silent_minutes` (10, from 3; `Core.PlatformLimits`, the directory's own, not copied)

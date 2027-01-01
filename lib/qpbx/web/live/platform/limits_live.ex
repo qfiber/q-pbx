@@ -80,8 +80,8 @@ defmodule QPBX.Web.Platform.LimitsLive do
        csv_upload_mb: gettext("Largest CSV file to import (MB)"),
        csv_rows: gettext("Most rows in a CSV file")}
     ] ++
-      if(QPBX.Directory.enabled?(), do: [directory(), cell()], else: []) ++
-      if(QPBX.Directory.managed_by(), do: [cell()], else: [])
+      if(QPBX.Directory.enabled?(), do: [directory(), cell(), move()], else: []) ++
+      if(QPBX.Directory.managed_by(), do: [cell(), move()], else: [])
   end
 
   defp silent do
@@ -95,6 +95,16 @@ defmodule QPBX.Web.Platform.LimitsLive do
      gettext(
        "An organization or reseller that tries many names already in use elsewhere can add none for an hour."
      ), directory_taken_per_organization: gettext("Names in use elsewhere, tried in an hour")}
+  end
+
+  defp move do
+    {gettext("Moving an organization to another cell"), "hero-truck",
+     gettext("Slower leaves more of the line to calls."),
+     [move_mbit_per_second: gettext("How fast a cell sends it (Mbit a second)")] ++
+       if(QPBX.Directory.enabled?(),
+         do: [move_keep_days: gettext("The old cell keeps its copy, locked, for (days)")],
+         else: []
+       )}
   end
 
   defp directory do

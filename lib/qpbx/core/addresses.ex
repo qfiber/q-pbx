@@ -9,7 +9,18 @@ defmodule QPBX.Core.Addresses do
   """
   import Ecto.Changeset, except: [change: 1, change: 2]
   import Ecto.Query
-  alias QPBX.Core.{Brand, Changes, Reseller, ResellerAdmin, Reservations, Tenant, User}
+
+  alias QPBX.Core.{
+    Brand,
+    Changes,
+    Reseller,
+    ResellerAdmin,
+    Reservations,
+    Tenant,
+    TenantCertificate,
+    User
+  }
+
   alias QPBX.Repo
 
   @domain ~r/\A(?=.{4,240}\z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]\z/
@@ -68,6 +79,22 @@ defmodule QPBX.Core.Addresses do
 
     Repo.one(from r in here(), where: r.portal_domain == ^host or r.slug == ^slug, limit: 1) ||
       Repo.one(from t in Tenant, where: t.sip_domain == ^host or t.custom_domain == ^host)
+  end
+
+  @doc "Whether a name that another cell gives for this company may be its address here: a domain name, and nobody else's."
+  @spec free_for?(term(), String.t()) :: boolean()
+  def free_for?(host, tenant_id) do
+    base = QPBX.Core.sip_base_domain()
+
+    is_binary(host) and host =~ @domain and host not in [base, portal_host()] and
+      not Repo.exists?(
+        from r in here(),
+          where: r.portal_domain == ^host or fragment("? || ?", r.slug, ^("." <> base)) == ^host
+      ) and
+      not Repo.exists?(
+        from t in Tenant,
+          where: t.id != ^tenant_id and (t.sip_domain == ^host or t.custom_domain == ^host)
+      )
   end
 
   defp here, do: from(r in Reseller, where: not r.from_directory or r.moved)
@@ -130,12 +157,14 @@ defmodule QPBX.Core.Addresses do
   @spec issued?(String.t() | nil) :: boolean()
   def issued?(nil), do: false
 
-  # sobelow_skip ["Traversal.FileModule"]
-  # The folder is the operator's configuration; the name passed `validate/2`.
-  def issued?(domain) do
-    dir = get_in(Application.get_env(:qpbx, QPBX.Web.Health, []), [:certificate, :tenants_dir])
-    dir != nil and File.regular?(Path.join([dir, domain, "fullchain.pem"]))
-  end
+  def issued?(domain), do: TenantCertificate.state(domain) == :issued
+
+  @doc """
+  The domain that a company's default address is under: this installation's, or for one that came from another cell
+  still that cell's (its phones' passwords and people's passkeys are bound to it).
+  """
+  @spec base_of(Tenant.t()) :: String.t()
+  def base_of(%Tenant{} = t), do: String.replace_prefix(t.sip_domain, t.slug <> ".", "")
 
   defp portal_host, do: URI.parse(Application.get_env(:qpbx, :portal_url, "")).host
 end

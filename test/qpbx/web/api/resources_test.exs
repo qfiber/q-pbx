@@ -293,13 +293,18 @@ defmodule QPBX.Web.Api.ResourcesTest do
       {200, %{"data" => limits}} = api(k, :get, "/v1/platform-limits")
       refute Map.has_key?(limits, "directory_names_per_cell")
       refute Map.has_key?(limits, "directory_taken_per_organization")
+      refute Map.has_key?(limits, "move_mbit_per_second")
       QPBX.DirectoryNginx.setup_directory()
 
       QPBX.Directory.Reservations.joined()
 
       assert {200, %{"data" => limits}} = api(k, :get, "/v1/platform-limits")
 
-      assert %{"directory_names_per_cell" => 200_000, "directory_taken_per_organization" => 100} =
+      assert %{
+               "directory_names_per_cell" => 200_000,
+               "directory_taken_per_organization" => 100,
+               "move_mbit_per_second" => 50
+             } =
                limits
 
       assert {200, %{"data" => %{"block_hours" => _}}} = api(k, :get, "/v1/fraud")

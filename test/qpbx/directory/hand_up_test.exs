@@ -811,7 +811,7 @@ defmodule QPBX.Directory.HandUpTest do
           discounts = for d <- answer.discounts, do: %{d | percent: Decimal.new(d.percent)}
           :ok = Billing.cell_discounts(cell.id, discounts)
           days = for d <- answer.days, do: Map.put(d, :reseller_name, d.reseller_id && "Acme")
-          given = %{days: days, own: [], refused: nil, whole?: true}
+          given = %{days: days, own: [], refused: nil, whole?: true, moved: [], yielding: []}
           :ok = Billing.take_days(cell.id, ~D[2026-05-01], {from, answer.through}, given)
         end
 

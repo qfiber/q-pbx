@@ -9,7 +9,7 @@ defmodule QPBX.Web.Reseller.TenantLive do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    {:ok, load(socket, id)}
+    {:ok, socket |> load(id) |> unless_moving()}
   end
 
   defp load(socket, id) do
@@ -85,6 +85,7 @@ defmodule QPBX.Web.Reseller.TenantLive do
           </.link>
         </div>
       </header>
+      <TenantParts.moving_note tenant={@tenant} />
 
       <.form for={@form} id="tenant-form" phx-submit="save">
         <div class="divide-y divide-base-300">

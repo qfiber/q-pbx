@@ -47,6 +47,11 @@ defmodule QPBX.Web.Router do
     delete "/", McpController, :close
   end
 
+  # A certificate authority asks for a token that is not here (nginx has ours).
+  scope "/.well-known/acme-challenge", QPBX.Web do
+    get "/:token", MoveController, :challenge
+  end
+
   scope "/internal/freeswitch", QPBX.Web do
     post "/dialplan", FreeswitchController, :dialplan
   end
@@ -79,6 +84,8 @@ defmodule QPBX.Web.Router do
     post "/join", DirectoryController, :join
     post "/heartbeat", DirectoryController, :heartbeat
     post "/settings", DirectoryController, :settings
+    post "/moves", DirectoryController, :moves
+    post "/moves/switch", DirectoryController, :switch
     post "/pass", DirectoryController, :pass
     post "/shares", DirectoryController, :shares
     post "/reseller", DirectoryController, :reseller
@@ -96,6 +103,11 @@ defmodule QPBX.Web.Router do
     post "/days", CellAnswersController, :days
     post "/alerts", CellAnswersController, :alerts
     post "/audit", CellAnswersController, :audit
+  end
+
+  # What the cell a company goes to asks the one it leaves; the controller checks its certificate.
+  scope "/move", QPBX.Web do
+    post "/:question", MoveController, :answer
   end
 
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
@@ -563,6 +575,9 @@ defmodule QPBX.Web.Router do
         scope "/", alias: false do
           live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :platform_cells
           live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :platform_cells
+          live "/moves", QPBX.Web.Cells.MovesLive, :index, as: :platform_cells
+          live "/moves/new/:organization", QPBX.Web.Cells.MovesLive, :new, as: :platform_cells
+          live "/moves/:id", QPBX.Web.Cells.MoveLive, :show, as: :platform_cells
           live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :platform_cells
           live "/alerts", QPBX.Web.Cells.AlertsLive, :index, as: :platform_cells
           live "/audit", QPBX.Web.Cells.AuditLive, :index, as: :platform_cells

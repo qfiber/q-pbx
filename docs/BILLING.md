@@ -90,6 +90,7 @@ Who bills which month (UTC):
 | A company was on a plan or under a reseller of the cell's own on any day of the month | The cell, all of that month |
 | A plan is deleted on the directory while a company in a cell is on it | The cell, from the month it hears of it (the plan is its own from then on); earlier ones the directory |
 | A reseller is deleted on the directory, or taken out of a cell, while it has companies there | Deleted: the directory, from the cells it was let into, until the cell has heard of it, the cell from the month after. Taken out: the directory for that month and the next; then the month waits |
+| A company moves from one cell to another (`MOVES.md`) | The directory, on one statement as if it had not moved: each cell's days, the day of the switch from the new cell, which has that day's earlier calls too; with the discount it has in the cell it is in now |
 | A cell leaves | The cell from the month it left in; earlier ones the directory if it had all their days |
 | A cell is removed on the directory | The months it did not give all days of: the cell, once it has left the directory too (`directory_leave`) |
 | The same cell joins again in the month it left in | The directory, as if it had never left; companies recorded in between are the cell's (its plans were its own then) |

@@ -176,6 +176,22 @@ defmodule QPBX.Edge do
 
   ## Bans
 
+  @doc "The IPv4 addresses that `name` leads to, sorted, and whether all of them are this server's or its portal's."
+  @spec leads_here(String.t()) :: {boolean(), [String.t()]}
+  def leads_here(name) do
+    portal = URI.parse(Application.fetch_env!(:qpbx, :portal_url)).host
+    found = addresses(name)
+    {found != [] and found -- (addresses(portal) ++ service_ips()) == [], found}
+  end
+
+  defp addresses(name) do
+    name
+    |> String.to_charlist()
+    |> :inet_res.lookup(:in, :a, timeout: 3_000)
+    |> Enum.map(&QPBX.Core.IP.to_string/1)
+    |> Enum.sort()
+  end
+
   @doc """
   Tells a registered device to fetch its configuration again: a SIP NOTIFY `Event: check-sync`
   (Grandstream and most desk phones) to every address it registered from, sent by Kamailio

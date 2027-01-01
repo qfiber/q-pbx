@@ -28,9 +28,12 @@ defmodule QPBX.Integrations.Webhooks.Worker do
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"delivery_id" => id}, attempt: n, max_attempts: max}) do
     with %Delivery{status: "pending"} = d <- Repo.get(Delivery, id),
-         %Endpoint{enabled: true} = e <- Repo.get(Endpoint, d.endpoint_id) do
+         %Endpoint{enabled: true} = e <- Repo.get(Endpoint, d.endpoint_id),
+         false <- d.tenant_id in QPBX.Core.moving_tenants() do
       attempt(d, e, n, max)
     else
+      # It moves to another cell: sent there, or here when it stays.
+      true -> {:snooze, 60}
       # Delivered or dead already, or the endpoint was removed or turned off.
       _ -> :ok
     end
