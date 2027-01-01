@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert and #16 (a registration carrier).
 **Last updated:** 2027-01-01
 
 ## Phase 1 goal
@@ -2724,6 +2724,8 @@ Kamailio gets its real config.
 - 2027-01-01: the UDP ports of calls' audio are two optional installer answers (#119, `QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server sharing its public address with other
   services. A change is applied by running the installer again, like the other answers; `qpbx upgrade` keeps it. Server health shows the range. Lab: a range too small refused,
   23000-32768 set on an installed server in FreeSWITCH, nftables and the app, `call-settings.py` 10/10 with every audio port inside it, the playbook run again with the saved settings changing nothing. Not tried in a cell or with UFW.
+- 2027-01-01: fax through an HT802 port (#13) works, and the issue is closed. 2026-12-31, in production: a page sent to an HP LaserJet Pro MFP M426fdn on a provisioned HT802 printed (T.38,
+  14,400 bit/s, ECM, 28 s). The earlier hang-ups after 2 s were the phone cable in the machine's TELEPHONE socket instead of LINE.
 
 ## Next
 
@@ -2747,8 +2749,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
-- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
-  fax test (#13), a real registration-based carrier (#16).
+- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; a
+  real registration-based carrier (#16). Fax through an HT802 (#13) done.
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
@@ -2964,7 +2966,7 @@ DHCP option 66 (GDMS redirect dropped 2026-12-08).
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
-| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the fax test (#13) | With an HT8xx |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Fax test (#13) done 2026-12-31 on a real fax machine | With an HT8xx |
 | 5-6 | ~~QR code for third-party apps~~ | Dropped 2026-12-08 (#14): no app in use reads one but Meow, which has its own setup code |
 
 ## Phase 4 task breakdown (approved 2026-11-28)
