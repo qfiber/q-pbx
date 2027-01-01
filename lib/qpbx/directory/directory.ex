@@ -476,7 +476,7 @@ defmodule QPBX.Directory do
   defdelegate move_blocked(move), to: MoveSwitch, as: :blocked
 
   @doc "Asked by the new cell in the transaction that writes the company: `:ok`, the names are its own; anything else, it must not commit."
-  defdelegate move_over(cell, id, try), to: MoveSwitch, as: :over
+  defdelegate move_over(cell, id, try, names \\ []), to: MoveSwitch, as: :over
   defdelegate give_up_move(cell, id, try, problem), to: MoveSwitch, as: :give_up
 
   @doc "Ends it, audited, unless it is switched: the new cell removes what it has."
@@ -505,18 +505,19 @@ defmodule QPBX.Directory do
   end
 
   @doc """
-  In the new cell: `move_over/3`, or `give_up_move/4` with a `problem`, asked of the directory. `:ok`; `{:error, :refused}`, the try is
+  In the new cell: `move_over/4` with the company's names, or `give_up_move/4` with a `problem`, asked of the directory. `:ok`; `{:error, :refused}`, the try is
   over; `{:error, text}`, not known: it may have been done.
   """
-  @spec ask_switch(String.t(), integer(), String.t() | nil) ::
+  @spec ask_switch(String.t(), integer(), [String.t()] | String.t()) ::
           :ok | {:error, :refused | String.t()}
-  def ask_switch(id, try, problem \\ nil) do
+  def ask_switch(id, try, names_or_problem \\ []) do
+    said = if is_list(names_or_problem), do: :names, else: :problem
     # A transaction waits for it, and a company that is paused.
     timeouts = [connect_timeout: 3_000, receive_timeout: 5_000, request_timeout: 10_000]
 
     case Membership.ask(
            "/directory/moves/switch",
-           %{move: id, try: try, problem: problem},
+           %{:move => id, :try => try, said => names_or_problem},
            timeouts
          ) do
       {:ok, %{"done" => true}} -> :ok

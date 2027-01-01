@@ -42,6 +42,7 @@ language's direction). Emails carry no credit.
   `data.i18n`; `alert_text/2` gives `{title, message}` in a language (emails, pushes and the
   portal use it), values isolated; an alert without sentences keeps its words. A phone-offline
   alert for a tenant deleted meanwhile is skipped.
+- `raise_alert` answers `{:ok, nil}` and raises nothing for a company that moved to another cell (#10).
 - `raise_alert(%{kind, key, title, message, tenant_id?, user_id?, data?, category?,
   severity?})`: kinds in `QPBX.Notify.Catalogue` (category, severity, audience). An open
   alert with the same key (per tenant, or platform) is the same alert: the repeat is counted

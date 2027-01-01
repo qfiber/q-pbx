@@ -50,26 +50,41 @@ defmodule QPBX.Moves.Follow do
     if in_directory?, do: ask(), else: take([])
     Switch.leave(all("out"))
     for move <- all("in"), do: Prepare.start(move)
-    Enum.each(all("gone"), &Arrival.drop/1)
+    Enum.each(all("gone"), &drop/1)
+  end
+
+  # Thousands of files take long, and a company may be paused meanwhile.
+  defp drop(move) do
+    if Arrival.files_left?(move, :own),
+      do: Switch.in_background({:drop, move.id}, fn -> Arrival.drop(move) end),
+      else: Arrival.drop(move)
   end
 
   defp ask do
-    case Directory.ask_moves(Enum.map(all(["in", "out"]), &said/1)) do
+    dns? = not soon?()
+
+    case Directory.ask_moves(Enum.map(all(["in", "out"]), &said(&1, dns?))) do
       {:ok, moves} -> take(moves)
       {:error, text} -> Logger.debug("moves: the directory does not say: #{text}")
     end
   end
 
-  defp said(%{state: "moved", role: "out"} = m), do: Map.put(Check.left(m), :id, m.id)
+  defp said(%{state: "moved", role: "out"} = m, _), do: Map.put(Check.left(m), :id, m.id)
 
-  defp said(m) do
-    more = if m.role == "in", do: Check.coming(m), else: Check.leaving(m)
+  defp said(m, dns?) do
+    more = if m.role == "in", do: Check.coming(m, dns?), else: Check.leaving(m)
 
     m
     |> Map.take(@told)
-    |> Map.merge(%{ready: m.ready_try, arrived: m.arrived_at != nil})
+    |> Map.merge(%{ready: m.ready_try, arrived: arrived?(m)})
     |> Map.merge(more)
   end
+
+  # Also in a cell that forgot the move, having left the directory and joined again.
+  defp arrived?(%{arrived_at: nil, state: "moved", organization_id: id}),
+    do: Core.get_tenant(id) != nil
+
+  defp arrived?(m), do: m.arrived_at != nil
 
   @doc "These are the moves this cell takes part in: new ones begin, others have changed, the rest are over."
   @spec take([map()]) :: :ok

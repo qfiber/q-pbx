@@ -4,6 +4,7 @@ defmodule QPBX.Moves.Late do
   still brought there. The new cell asks once a minute, until the old one has removed its copy. Each record comes once, so one that is
   deleted here meanwhile stays deleted.
   """
+  alias QPBX.Core
   alias QPBX.Moves.{Arrival, Company, Move, Prepare, Tables}
   alias QPBX.Repo
 
@@ -14,8 +15,13 @@ defmodule QPBX.Moves.Late do
     {"cdrs", "inserted_at", "id"},
     {"call_paths", "inserted_at", "call_uuid"},
     {"recordings", "inserted_at", "id"},
+    # Of a call whose message was still being stored when it was paused.
+    {"voicemails", "inserted_at", "id"},
     {"sip_messages", "at", "id"}
   ]
+
+  # Its mailbox was deleted here.
+  @no_mailbox "DELETE FROM move_rows r WHERE r.move_id = $1 AND r.table_name = $2 AND NOT EXISTS (SELECT FROM mailboxes m WHERE m.tenant_id = $3 AND m.id::text = r.row ->> 'mailbox_id') RETURNING 1"
 
   @doc """
   In the old cell: the records from `since` on (nil: from the pause), at most a day of them, up to ten minutes ago, since a
@@ -71,6 +77,8 @@ defmodule QPBX.Moves.Late do
 
     with {:ok, %{"rows" => %{} = rows, "until" => until}} <-
            Prepare.ask(move, "late", %{since: since}),
+         # Deleted here since: nothing of it is taken, and the old cell hears that it may go there too.
+         rows = if(Core.get_tenant(move.organization_id), do: rows, else: %{}),
          :ok <- keep(move, rows),
          :ok <- if(rows?(rows), do: Prepare.files(move), else: :ok) do
       write(move, until)
@@ -100,10 +108,18 @@ defmodule QPBX.Moves.Late do
 
     with :ok <- Arrival.put(move, table, buckets, lines) do
       args = [uuid(move.id), name, uuid(move.organization_id)]
-      Company.in_company(move.organization_id, fn -> query!(known, args) end)
+
+      Company.in_company(move.organization_id, fn ->
+        query!(known, args)
+        orphans(name, args)
+      end)
+
       :ok
     end
   end
+
+  defp orphans("voicemails", args), do: query!(@no_mailbox, args)
+  defp orphans(_, _), do: :ok
 
   # As `Company` tells rows apart, not for security.
   # sobelow_skip ["Crypto.WeakHash"]

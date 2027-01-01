@@ -148,10 +148,10 @@ or no such header.
 
 **Moves** (`Moves`, table `directory_moves`; `docs/MOVES.md`): `start_move(organization_id, cell_name, actor)`, `cancel_move(id, actor)`, `list_moves()`,
 audited (`directory.move_started`, `directory.move_cancelled`); `remove_move_copy(id, actor)` has the old cell remove its copy at once
-(`directory.move_copy_removal`, then `directory.move_copy_removed`), as does starting a move back there; one company at a time between two cells; a cell's removal ends its moves that are not switched.
+(`directory.move_copy_removal`, then `directory.move_copy_removed`), as does starting a move back there, while one to a third cell is refused until that copy is gone (`:old_copy`); one company at a time between two cells; a cell's removal ends its moves that are not switched.
 `switch_move(id, attrs, actor)` asks for the switch, now or at `begin_at` (`MoveSwitch`, which has the order of it; `directory.move_asked`, `move_began`, `move_not_switched`, `moved`);
-`move_blocked(move)`: what stands in the way. In the new cell `ask_switch(id, try, problem)`. The switch gives the company's index entries to the new cell
-(`Index.hand_over/3`), whose next whole list does not free them before it said that the company `arrived`. `moves_of(cell, said)` answers a cell,
+`move_blocked(move)`: what stands in the way. In the new cell `ask_switch(id, try, names_or_problem)`: the digests of the names it wrote, each of which must be the company's in the old cell, or why it cannot take it. The switch gives the company's index entries to the new cell
+(`Index.hand_over/4`), whose next whole list does not free them before it said that the company `arrived`. Said not to be there any more (restored from a backup), the old copy stays; an old cell that was removed is named to the new one only until the company is there. `moves_of(cell, said)` answers a cell,
 which asks with `ask_moves(said)`, and another cell with `ask_other_cell(address, path, body, opts)`; `signed_fingerprint(escaped_pem)` tells who asks it. The company's data never comes here.
 
 **Alerts** (`Watch`, on the directory's leader, every 30 seconds; the alerts themselves: `QPBX.Notify.CellAlerts`):

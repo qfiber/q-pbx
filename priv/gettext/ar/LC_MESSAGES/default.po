@@ -200,7 +200,7 @@ msgstr "جوال"
 
 #: lib/qpbx/web/live/account/account_live.ex:298
 #: lib/qpbx/web/live/account/api_keys_live.ex:149
-#: lib/qpbx/web/live/cells/move_parts.ex:139
+#: lib/qpbx/web/live/cells/move_parts.ex:145
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:170
 #: lib/qpbx/web/live/platform/cells_live.ex:122
@@ -1607,7 +1607,7 @@ msgstr "T.38 عبر re-INVITE"
 #: lib/qpbx/web/live/cells/audit_live.ex:100
 #: lib/qpbx/web/live/cells/calls_live.ex:50
 #: lib/qpbx/web/live/cells/companies_live.ex:148
-#: lib/qpbx/web/live/cells/moves_live.ex:124
+#: lib/qpbx/web/live/cells/moves_live.ex:134
 #: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/number_parts.ex:15
 #: lib/qpbx/web/live/platform/audit_live.ex:57
@@ -1935,7 +1935,7 @@ msgstr "إرسال الرسائل الجديدة بالبريد إلى (اختي
 
 #: lib/qpbx/web/components/hours_fields.ex:62
 #: lib/qpbx/web/components/report_parts.ex:53
-#: lib/qpbx/web/live/cells/moves_live.ex:127
+#: lib/qpbx/web/live/cells/moves_live.ex:137
 #: lib/qpbx/web/live/tenant/calls_live.ex:131
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:216
@@ -2290,7 +2290,7 @@ msgstr "مدة المحادثة"
 
 #: lib/qpbx/web/components/hours_fields.ex:64
 #: lib/qpbx/web/components/report_parts.ex:54
-#: lib/qpbx/web/live/cells/moves_live.ex:128
+#: lib/qpbx/web/live/cells/moves_live.ex:138
 #: lib/qpbx/web/live/tenant/calls_live.ex:132
 #: lib/qpbx/web/live/tenant/reach_live.ex:215
 #: lib/qpbx/web/live/tenant/recordings_live.ex:157
@@ -2427,7 +2427,7 @@ msgid "Add an organization admin"
 msgstr "إضافة مسؤول مؤسسة"
 
 #: lib/qpbx/web/live/cells/companies_live.ex:105
-#: lib/qpbx/web/live/cells/moves_live.ex:118
+#: lib/qpbx/web/live/cells/moves_live.ex:128
 #: lib/qpbx/web/live/platform/tenant_live.ex:160
 #: lib/qpbx/web/live/platform/tenants_live.ex:136
 #: lib/qpbx/web/live/reseller/tenant_live.ex:84
@@ -3213,7 +3213,7 @@ msgstr "المستلمون المشتركون وخطافات التنبيه"
 #: lib/qpbx/web/live/account/notifications_live.ex:209
 #: lib/qpbx/web/live/cells/alerts_live.ex:148
 #: lib/qpbx/web/live/cells/calls_live.ex:54
-#: lib/qpbx/web/live/cells/moves_live.ex:129
+#: lib/qpbx/web/live/cells/moves_live.ex:139
 #: lib/qpbx/web/live/live_calls_parts.ex:48
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:27
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:151
@@ -4123,7 +4123,7 @@ msgid "No webhooks yet. Add your first endpoint below."
 msgstr "لا توجد خطافات ويب بعد. أضف أول عنوان أدناه."
 
 #: lib/qpbx/web/components/paged_table.ex:35
-#: lib/qpbx/web/live/cells/moves_live.ex:122
+#: lib/qpbx/web/live/cells/moves_live.ex:132
 #: lib/qpbx/web/live/cells_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "Nothing here yet."
@@ -8425,7 +8425,7 @@ msgstr "مخرجات آخر تشغيل فاشل"
 msgid "Output of the last run"
 msgstr "مخرجات آخر تشغيل"
 
-#: lib/qpbx/web/live/cells/moves_live.ex:130
+#: lib/qpbx/web/live/cells/moves_live.ex:140
 #: lib/qpbx/web/live/platform/backups_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Started"
@@ -15396,7 +15396,7 @@ msgstr "إجابة غير متوقعة"
 
 #: lib/qpbx/web/live/account/statements_live.ex:203
 #: lib/qpbx/web/live/call_trace_live.ex:75
-#: lib/qpbx/web/live/cells/moves_live.ex:133
+#: lib/qpbx/web/live/cells/moves_live.ex:143
 #: lib/qpbx/web/live/cells_parts.ex:146
 #: lib/qpbx/web/live/platform/calls_live.ex:62
 #, elixir-autogen, elixir-format
@@ -15439,7 +15439,7 @@ msgstr "كلما كانت أبطأ بقي للمكالمات جزء أكبر م�
 msgid "The old cell keeps its copy, locked, for (days)"
 msgstr "تحتفظ الخلية القديمة بنسختها مقفلة لمدة (أيام)"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:224
+#: lib/qpbx/web/live/cells/move_parts.ex:230
 #, elixir-autogen, elixir-format
 msgid "1 call still came to the old cell, and was refused. Check the DNS records and the carriers."
 msgid_plural "%{count} calls still came to the old cell, and were refused. Check the DNS records and the carriers."
@@ -15461,7 +15461,7 @@ msgstr[3] "%{count} ملفات لا يمكن قراءتها في الخلية ا
 msgstr[4] "%{count} ملفًا لا يمكن قراءتها في الخلية القديمة أيضًا."
 msgstr[5] "%{count} ملف لا يمكن قراءتها في الخلية القديمة أيضًا."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:211
+#: lib/qpbx/web/live/cells/move_parts.ex:217
 #, elixir-autogen, elixir-format
 msgid "1 phone is online in the new cell."
 msgid_plural "%{count} phones are online in the new cell."
@@ -15472,12 +15472,12 @@ msgstr[3] "%{count} هواتف متصلة في الخلية الجديدة."
 msgstr[4] "%{count} هاتفًا متصلًا في الخلية الجديدة."
 msgstr[5] "%{count} هاتف متصل في الخلية الجديدة."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:246
+#: lib/qpbx/web/live/cells/move_parts.ex:252
 #, elixir-autogen, elixir-format
 msgid "A locked copy stays there until %{time}."
 msgstr "تبقى هناك نسخة مقفلة حتى %{time}."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:134
+#: lib/qpbx/web/live/cells/move_parts.ex:140
 #, elixir-autogen, elixir-format
 msgid "Add these DNS records now, with a lifetime (TTL) of 60 seconds. They still lead to the old cell; you change them right after the switch:"
 msgstr "أضف سجلات DNS هذه الآن، بمدة صلاحية (TTL) قدرها 60 ثانية. ما زالت تقود إلى الخلية القديمة، وتغيّرها فور الانتقال:"
@@ -15502,7 +15502,7 @@ msgstr "قبل أن يمكن نقلها"
 msgid "Begin at (%{zone}; empty: now)"
 msgstr "البدء في (%{zone}؛ فارغ: الآن)"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:140
+#: lib/qpbx/web/live/cells/move_parts.ex:146
 #, elixir-autogen, elixir-format
 msgid "CNAME to"
 msgstr "CNAME إلى"
@@ -15522,12 +15522,12 @@ msgstr "إلغاء النقل"
 msgid "Cancel this move? It goes on in the old cell, and what was copied is removed."
 msgstr "إلغاء هذا النقل؟ تستمر المؤسسة في الخلية القديمة، ويُحذف ما نُسخ."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:151
+#: lib/qpbx/web/live/cells/move_parts.ex:157
 #, elixir-autogen, elixir-format
 msgid "Carriers of its own that know it by the old cell's address. Give them the new cell's:"
 msgstr "مزوّدو اتصال خاصون بها يعرفونها بعنوان الخلية القديمة. أعطهم عنوان الخلية الجديدة:"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:130
+#: lib/qpbx/web/live/cells/move_parts.ex:136
 #, elixir-autogen, elixir-format
 msgid "Change these DNS records now, so that its people and phones find the new cell:"
 msgstr "غيّر سجلات DNS هذه الآن، ليجد مستخدموها وهواتفها الخلية الجديدة:"
@@ -15552,7 +15552,7 @@ msgstr "قيد النسخ"
 msgid "End its calls after the wait (otherwise the try is given up)"
 msgstr "إنهاء مكالماتها بعد الانتظار (وإلا تُترك المحاولة)"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:123
+#: lib/qpbx/web/live/cells/move_parts.ex:129
 #, elixir-autogen, elixir-format
 msgid "For you to do"
 msgstr "ما عليك فعله"
@@ -15572,12 +15572,12 @@ msgstr "بدل خط الربط %{name}"
 msgid "It begins on %{time}. To change that, send the form below again."
 msgstr "يبدأ في %{time}. لتغيير ذلك، أرسل النموذج أدناه مرة أخرى."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:88
+#: lib/qpbx/web/live/cells/moves_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "It is copied first, while it works as always. That can take hours, and you can cancel it."
 msgstr "تُنسخ أولًا وهي تعمل كالمعتاد. قد يستغرق ذلك ساعات، ويمكنك إلغاؤه."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:74
+#: lib/qpbx/web/live/cells/moves_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "It is in the cell %{cell} now."
 msgstr "هي الآن في الخلية %{cell}."
@@ -15592,7 +15592,7 @@ msgstr "لم تُنسخ بعد."
 msgid "It is paused for the last copy, a few minutes at most. Nothing of it can be changed until then."
 msgstr "هي متوقفة من أجل النسخة الأخيرة، لبضع دقائق على الأكثر. لا يمكن تغيير شيء فيها حتى ذلك الحين."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:177
+#: lib/qpbx/web/live/cells/move_parts.ex:183
 #, elixir-autogen, elixir-format
 msgid "It is paused since %{time}: the last changes are copied."
 msgstr "هي متوقفة منذ %{time}: تُنسخ آخر التغييرات."
@@ -15607,22 +15607,22 @@ msgstr "يجري نقلها بالفعل، أو تُنقل مؤسسة أخرى �
 msgid "It stopped and is tried again:"
 msgstr "توقف النسخ وتُعاد المحاولة:"
 
-#: lib/qpbx/web/live/cells/moves_live.ex:96
+#: lib/qpbx/web/live/cells/moves_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Its address, numbers, passwords, recordings and voicemail stay as they are. Its people sign in again."
 msgstr "يبقى عنوانها وأرقامها وكلمات المرور والتسجيلات والبريد الصوتي كما هي. يسجّل مستخدموها الدخول من جديد."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:241
+#: lib/qpbx/web/live/cells/move_parts.ex:247
 #, elixir-autogen, elixir-format
 msgid "Its copy is removed as soon as no call came there for 30 minutes and the new cell has all its records."
 msgstr "تُحذف نسختها حين لا تصل إليها مكالمة مدة 30 دقيقة وتكون كل سجلاتها في الخلية الجديدة."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:236
+#: lib/qpbx/web/live/cells/move_parts.ex:242
 #, elixir-autogen, elixir-format
 msgid "Its copy was removed on %{time}. Backups made before hold it until they expire."
 msgstr "حُذفت نسختها في %{time}. تبقى في النسخ الاحتياطية السابقة حتى انتهاء مدتها."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:209
+#: lib/qpbx/web/live/cells/move_parts.ex:215
 #, elixir-autogen, elixir-format
 msgid "Its phones"
 msgstr "هواتفها"
@@ -15637,7 +15637,7 @@ msgstr "باقتها غير موجودة في الخلية الجديدة."
 msgid "Its reseller may not be in the new cell: allow it on the reseller's page."
 msgstr "لا يُسمح لموزّعها بأن يكون في الخلية الجديدة: اسمح بذلك في صفحة الموزّع."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:141
+#: lib/qpbx/web/live/cells/move_parts.ex:147
 #, elixir-autogen, elixir-format
 msgid "Leads to now"
 msgstr "يقود الآن إلى"
@@ -15684,7 +15684,7 @@ msgstr "عمليات النقل بين الخلايا"
 msgid "Moving to another cell"
 msgstr "قيد النقل إلى خلية أخرى"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:218
+#: lib/qpbx/web/live/cells/move_parts.ex:224
 #, elixir-autogen, elixir-format
 msgid "Not registered there:"
 msgstr "غير مسجّلة هناك:"
@@ -15694,7 +15694,7 @@ msgstr "غير مسجّلة هناك:"
 msgid "Not saved: this organization is moving to another cell, or is there already."
 msgstr "لم يُحفظ: هذه المؤسسة قيد النقل إلى خلية أخرى، أو أصبحت فيها."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:64
+#: lib/qpbx/web/live/cells/moves_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Not started: the organization or the cell changed."
 msgstr "لم يبدأ النقل: تغيّرت المؤسسة أو الخلية."
@@ -15709,7 +15709,7 @@ msgstr "ليس بعد: انظر ما يمنع ذلك."
 msgid "Now in the cell %{cell}"
 msgstr "الآن في الخلية %{cell}"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:159
+#: lib/qpbx/web/live/cells/move_parts.ex:165
 #, elixir-autogen, elixir-format
 msgid "Phones set up by hand. They follow the DNS record if their server is the organization's address; one that has the old cell's name there must be changed:"
 msgstr "هواتف أُعدّت يدويًا. تتبع سجل DNS إذا كان خادمها هو عنوان المؤسسة؛ أما الهاتف الذي فيه اسم الخلية القديمة فيجب تغييره:"
@@ -15724,17 +15724,17 @@ msgstr "مخطط له"
 msgid "Records: %{done} of %{total}. Files: %{files} of %{all_files}."
 msgstr "السجلات: %{done} من %{total}. الملفات: %{files} من %{all_files}."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:262
+#: lib/qpbx/web/live/cells/move_parts.ex:268
 #, elixir-autogen, elixir-format
 msgid "Remove it now"
 msgstr "احذفها الآن"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:260
+#: lib/qpbx/web/live/cells/move_parts.ex:266
 #, elixir-autogen, elixir-format
 msgid "Remove the copy in the old cell? This cannot be undone."
 msgstr "حذف النسخة في الخلية القديمة؟ لا يمكن التراجع عن ذلك."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:102
+#: lib/qpbx/web/live/cells/moves_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Start copying"
 msgstr "ابدأ النسخ"
@@ -15746,7 +15746,7 @@ msgid "Switch"
 msgstr "الانتقال"
 
 #: lib/qpbx/web/live/cells/move_parts.ex:23
-#: lib/qpbx/web/live/cells/move_parts.ex:173
+#: lib/qpbx/web/live/cells/move_parts.ex:179
 #, elixir-autogen, elixir-format
 msgid "Switching"
 msgstr "قيد الانتقال"
@@ -15756,17 +15756,17 @@ msgstr "قيد الانتقال"
 msgid "The copy"
 msgstr "النسخ"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:185
+#: lib/qpbx/web/live/cells/move_parts.ex:191
 #, elixir-autogen, elixir-format
 msgid "The copy is brought up to date. It still works as always."
 msgstr "يجري تحديث النسخة. ما زالت المؤسسة تعمل كالمعتاد."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:182
+#: lib/qpbx/web/live/cells/move_parts.ex:188
 #, elixir-autogen, elixir-format
 msgid "The copy is up to date. The old cell waits for its calls to end."
 msgstr "النسخة محدّثة. تنتظر الخلية القديمة انتهاء مكالماتها."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:230
+#: lib/qpbx/web/live/cells/move_parts.ex:236
 #, elixir-autogen, elixir-format
 msgid "The last one: %{time}."
 msgstr "آخرها: %{time}."
@@ -15776,7 +15776,7 @@ msgstr "آخرها: %{time}."
 msgid "The last try did not switch it, and it goes on in the old cell. The reason:"
 msgstr "لم تنجح المحاولة الأخيرة في نقلها، وهي مستمرة في الخلية القديمة. السبب:"
 
-#: lib/qpbx/web/live/cells/move_parts.ex:144
+#: lib/qpbx/web/live/cells/move_parts.ex:150
 #, elixir-autogen, elixir-format
 msgid "The new cell"
 msgstr "الخلية الجديدة"
@@ -15786,7 +15786,7 @@ msgstr "الخلية الجديدة"
 msgid "The new cell begins within a minute."
 msgstr "تبدأ الخلية الجديدة خلال دقيقة."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:100
+#: lib/qpbx/web/live/cells/move_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "The new cell has no certificate for its address yet. It gets one by itself, through the old cell."
 msgstr "لا توجد في الخلية الجديدة شهادة لعنوانها بعد. تحصل عليها تلقائيًا عبر الخلية القديمة."
@@ -15796,12 +15796,12 @@ msgstr "لا توجد في الخلية الجديدة شهادة لعنوانه
 msgid "The new cell has no route for emergency calls in its country."
 msgstr "لا يوجد في الخلية الجديدة مسار لمكالمات الطوارئ في بلدها."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:251
+#: lib/qpbx/web/live/cells/move_parts.ex:257
 #, elixir-autogen, elixir-format
 msgid "The new cell is taking it over."
 msgstr "تتسلّمها الخلية الجديدة الآن."
 
-#: lib/qpbx/web/live/cells/move_parts.ex:222
+#: lib/qpbx/web/live/cells/move_parts.ex:228
 #, elixir-autogen, elixir-format
 msgid "The old cell"
 msgstr "الخلية القديمة"
@@ -15811,7 +15811,7 @@ msgstr "الخلية القديمة"
 msgid "The switch is planned"
 msgstr "الانتقال مخطط له"
 
-#: lib/qpbx/web/live/cells/moves_live.ex:93
+#: lib/qpbx/web/live/cells/moves_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "Then you choose when to switch: it is paused for a few minutes at most."
 msgstr "ثم تختار وقت الانتقال: تتوقف بضع دقائق على الأكثر."
@@ -15821,12 +15821,12 @@ msgstr "ثم تختار وقت الانتقال: تتوقف بضع دقائق ع
 msgid "This is only the copy that stays for some days after the move. Change the organization in the cell %{cell}."
 msgstr "هذه مجرد نسخة تبقى بضعة أيام بعد النقل. غيّر المؤسسة في الخلية %{cell}."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:114
+#: lib/qpbx/web/live/cells/moves_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "To move an organization, choose Move next to it in the list of organizations."
 msgstr "لنقل مؤسسة، اختر «نقل» بجانبها في قائمة المؤسسات."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:82
+#: lib/qpbx/web/live/cells/moves_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "To the cell"
 msgstr "إلى الخلية"
@@ -15846,7 +15846,7 @@ msgstr "انتظار انتهاء مكالماتها، بالدقائق (0 إل�
 msgid "What changes in the old cell until the switch is copied too."
 msgstr "يُنسخ أيضًا ما يتغيّر في الخلية القديمة حتى الانتقال."
 
-#: lib/qpbx/web/live/cells/moves_live.ex:100
+#: lib/qpbx/web/live/cells/moves_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "You will have to change DNS records for its address."
 msgstr "سيكون عليك تغيير سجلات DNS لعنوانها."
@@ -15950,3 +15950,13 @@ msgstr "اسم الدخول، إذا كان غير مستخدم التسجيل"
 #, elixir-autogen, elixir-format
 msgid "SIP domain, if it is not the first address"
 msgstr "نطاق SIP، إذا كان غير العنوان الأول"
+
+#: lib/qpbx/web/live/cells/move_parts.ex:100
+#, elixir-autogen, elixir-format
+msgid "An IP trunk in the new cell already has the address of one of its carriers. Each address can belong to one trunk only."
+msgstr "أحد خطوط IP في الخلية الجديدة يستخدم عنوان أحد مزوّديها. كل عنوان يخص خطًا واحدًا فقط."
+
+#: lib/qpbx/web/live/cells/moves_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "The cell it came from still has a copy of it. Remove that copy on the page of the earlier move first."
+msgstr "ما زالت في الخلية التي جاءت منها نسخة منها. أزل تلك النسخة أولًا من صفحة النقل السابق."

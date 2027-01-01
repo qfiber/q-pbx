@@ -59,6 +59,7 @@ switch on. A phone that is between the two has no service at all until it regist
 - **The two cells talk directly**; the directory never sees the data, as now. It tells each of the two
   cells of the move: cell A the certificate of cell B, cell B the address of cell A. Cell B asks with its own certificate and the move's id (known to these three; it takes
   the place of a separate ticket) and gets that company's data only, until the move ends.
+- Cell B takes what it gets as input from outside: every row must be the company's own and as its forms would take it, and the directory hands over only names that were the company's in cell A (`QPBX.Moves.Accept`). A broken cell harms the company it hands over, nobody else.
 - Passwords, keys and files are encrypted with a cell's own master key. Cell A opens them, sends them over TLS, and cell B
   encrypts them with its own; nothing is written unencrypted. No cell gets the other's master key.
 - Cell B checks what comes: every row is of this company, of a known table and valid, every file key well formed. A broken cell A can
@@ -78,7 +79,7 @@ moved, whichever cell it asks first. A company's own discount goes along. The mi
 - Cell A passing phones or calls on to cell B: see Decided, 2.
 - Changing the DNS by itself: providers differ, and it needs a password for the whole zone.
 - Many companies in one go: one at a time per pair of cells.
-- Moving back is a move like any other.
+- Moving back is a move like any other. On to a third cell only once the cell before has removed its copy, late records included.
 - Moves through `/v1`: a person starts one, chooses the trunks and changes the DNS records while the page is open.
 
 ## Decided (2026-12-31)

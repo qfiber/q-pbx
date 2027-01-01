@@ -200,7 +200,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:298
 #: lib/qpbx/web/live/account/api_keys_live.ex:149
-#: lib/qpbx/web/live/cells/move_parts.ex:139
+#: lib/qpbx/web/live/cells/move_parts.ex:145
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:170
 #: lib/qpbx/web/live/platform/cells_live.ex:122
@@ -1607,7 +1607,7 @@ msgstr ""
 #: lib/qpbx/web/live/cells/audit_live.ex:100
 #: lib/qpbx/web/live/cells/calls_live.ex:50
 #: lib/qpbx/web/live/cells/companies_live.ex:148
-#: lib/qpbx/web/live/cells/moves_live.ex:124
+#: lib/qpbx/web/live/cells/moves_live.ex:134
 #: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/number_parts.ex:15
 #: lib/qpbx/web/live/platform/audit_live.ex:57
@@ -1935,7 +1935,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/hours_fields.ex:62
 #: lib/qpbx/web/components/report_parts.ex:53
-#: lib/qpbx/web/live/cells/moves_live.ex:127
+#: lib/qpbx/web/live/cells/moves_live.ex:137
 #: lib/qpbx/web/live/tenant/calls_live.ex:131
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:216
@@ -2290,7 +2290,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/hours_fields.ex:64
 #: lib/qpbx/web/components/report_parts.ex:54
-#: lib/qpbx/web/live/cells/moves_live.ex:128
+#: lib/qpbx/web/live/cells/moves_live.ex:138
 #: lib/qpbx/web/live/tenant/calls_live.ex:132
 #: lib/qpbx/web/live/tenant/reach_live.ex:215
 #: lib/qpbx/web/live/tenant/recordings_live.ex:157
@@ -2427,7 +2427,7 @@ msgid "Add an organization admin"
 msgstr ""
 
 #: lib/qpbx/web/live/cells/companies_live.ex:105
-#: lib/qpbx/web/live/cells/moves_live.ex:118
+#: lib/qpbx/web/live/cells/moves_live.ex:128
 #: lib/qpbx/web/live/platform/tenant_live.ex:160
 #: lib/qpbx/web/live/platform/tenants_live.ex:136
 #: lib/qpbx/web/live/reseller/tenant_live.ex:84
@@ -3209,7 +3209,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/notifications_live.ex:209
 #: lib/qpbx/web/live/cells/alerts_live.ex:148
 #: lib/qpbx/web/live/cells/calls_live.ex:54
-#: lib/qpbx/web/live/cells/moves_live.ex:129
+#: lib/qpbx/web/live/cells/moves_live.ex:139
 #: lib/qpbx/web/live/live_calls_parts.ex:48
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:27
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:151
@@ -4107,7 +4107,7 @@ msgid "No webhooks yet. Add your first endpoint below."
 msgstr ""
 
 #: lib/qpbx/web/components/paged_table.ex:35
-#: lib/qpbx/web/live/cells/moves_live.ex:122
+#: lib/qpbx/web/live/cells/moves_live.ex:132
 #: lib/qpbx/web/live/cells_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "Nothing here yet."
@@ -8385,7 +8385,7 @@ msgstr ""
 msgid "Output of the last run"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:130
+#: lib/qpbx/web/live/cells/moves_live.ex:140
 #: lib/qpbx/web/live/platform/backups_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Started"
@@ -15332,7 +15332,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/statements_live.ex:203
 #: lib/qpbx/web/live/call_trace_live.ex:75
-#: lib/qpbx/web/live/cells/moves_live.ex:133
+#: lib/qpbx/web/live/cells/moves_live.ex:143
 #: lib/qpbx/web/live/cells_parts.ex:146
 #: lib/qpbx/web/live/platform/calls_live.ex:62
 #, elixir-autogen, elixir-format
@@ -15375,7 +15375,7 @@ msgstr ""
 msgid "The old cell keeps its copy, locked, for (days)"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:224
+#: lib/qpbx/web/live/cells/move_parts.ex:230
 #, elixir-autogen, elixir-format
 msgid "1 call still came to the old cell, and was refused. Check the DNS records and the carriers."
 msgid_plural "%{count} calls still came to the old cell, and were refused. Check the DNS records and the carriers."
@@ -15389,19 +15389,19 @@ msgid_plural "%{count} files cannot be read in the old cell either."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:211
+#: lib/qpbx/web/live/cells/move_parts.ex:217
 #, elixir-autogen, elixir-format
 msgid "1 phone is online in the new cell."
 msgid_plural "%{count} phones are online in the new cell."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:246
+#: lib/qpbx/web/live/cells/move_parts.ex:252
 #, elixir-autogen, elixir-format
 msgid "A locked copy stays there until %{time}."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:134
+#: lib/qpbx/web/live/cells/move_parts.ex:140
 #, elixir-autogen, elixir-format
 msgid "Add these DNS records now, with a lifetime (TTL) of 60 seconds. They still lead to the old cell; you change them right after the switch:"
 msgstr ""
@@ -15426,7 +15426,7 @@ msgstr ""
 msgid "Begin at (%{zone}; empty: now)"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:140
+#: lib/qpbx/web/live/cells/move_parts.ex:146
 #, elixir-autogen, elixir-format
 msgid "CNAME to"
 msgstr ""
@@ -15446,12 +15446,12 @@ msgstr ""
 msgid "Cancel this move? It goes on in the old cell, and what was copied is removed."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:151
+#: lib/qpbx/web/live/cells/move_parts.ex:157
 #, elixir-autogen, elixir-format
 msgid "Carriers of its own that know it by the old cell's address. Give them the new cell's:"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:130
+#: lib/qpbx/web/live/cells/move_parts.ex:136
 #, elixir-autogen, elixir-format
 msgid "Change these DNS records now, so that its people and phones find the new cell:"
 msgstr ""
@@ -15476,7 +15476,7 @@ msgstr ""
 msgid "End its calls after the wait (otherwise the try is given up)"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:123
+#: lib/qpbx/web/live/cells/move_parts.ex:129
 #, elixir-autogen, elixir-format
 msgid "For you to do"
 msgstr ""
@@ -15496,12 +15496,12 @@ msgstr ""
 msgid "It begins on %{time}. To change that, send the form below again."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:88
+#: lib/qpbx/web/live/cells/moves_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "It is copied first, while it works as always. That can take hours, and you can cancel it."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:74
+#: lib/qpbx/web/live/cells/moves_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "It is in the cell %{cell} now."
 msgstr ""
@@ -15516,7 +15516,7 @@ msgstr ""
 msgid "It is paused for the last copy, a few minutes at most. Nothing of it can be changed until then."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:177
+#: lib/qpbx/web/live/cells/move_parts.ex:183
 #, elixir-autogen, elixir-format
 msgid "It is paused since %{time}: the last changes are copied."
 msgstr ""
@@ -15531,22 +15531,22 @@ msgstr ""
 msgid "It stopped and is tried again:"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:96
+#: lib/qpbx/web/live/cells/moves_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Its address, numbers, passwords, recordings and voicemail stay as they are. Its people sign in again."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:241
+#: lib/qpbx/web/live/cells/move_parts.ex:247
 #, elixir-autogen, elixir-format
 msgid "Its copy is removed as soon as no call came there for 30 minutes and the new cell has all its records."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:236
+#: lib/qpbx/web/live/cells/move_parts.ex:242
 #, elixir-autogen, elixir-format
 msgid "Its copy was removed on %{time}. Backups made before hold it until they expire."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:209
+#: lib/qpbx/web/live/cells/move_parts.ex:215
 #, elixir-autogen, elixir-format
 msgid "Its phones"
 msgstr ""
@@ -15561,7 +15561,7 @@ msgstr ""
 msgid "Its reseller may not be in the new cell: allow it on the reseller's page."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:141
+#: lib/qpbx/web/live/cells/move_parts.ex:147
 #, elixir-autogen, elixir-format
 msgid "Leads to now"
 msgstr ""
@@ -15608,7 +15608,7 @@ msgstr ""
 msgid "Moving to another cell"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:218
+#: lib/qpbx/web/live/cells/move_parts.ex:224
 #, elixir-autogen, elixir-format
 msgid "Not registered there:"
 msgstr ""
@@ -15618,7 +15618,7 @@ msgstr ""
 msgid "Not saved: this organization is moving to another cell, or is there already."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:64
+#: lib/qpbx/web/live/cells/moves_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Not started: the organization or the cell changed."
 msgstr ""
@@ -15633,7 +15633,7 @@ msgstr ""
 msgid "Now in the cell %{cell}"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:159
+#: lib/qpbx/web/live/cells/move_parts.ex:165
 #, elixir-autogen, elixir-format
 msgid "Phones set up by hand. They follow the DNS record if their server is the organization's address; one that has the old cell's name there must be changed:"
 msgstr ""
@@ -15648,17 +15648,17 @@ msgstr ""
 msgid "Records: %{done} of %{total}. Files: %{files} of %{all_files}."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:262
+#: lib/qpbx/web/live/cells/move_parts.ex:268
 #, elixir-autogen, elixir-format
 msgid "Remove it now"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:260
+#: lib/qpbx/web/live/cells/move_parts.ex:266
 #, elixir-autogen, elixir-format
 msgid "Remove the copy in the old cell? This cannot be undone."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:102
+#: lib/qpbx/web/live/cells/moves_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Start copying"
 msgstr ""
@@ -15670,7 +15670,7 @@ msgid "Switch"
 msgstr ""
 
 #: lib/qpbx/web/live/cells/move_parts.ex:23
-#: lib/qpbx/web/live/cells/move_parts.ex:173
+#: lib/qpbx/web/live/cells/move_parts.ex:179
 #, elixir-autogen, elixir-format
 msgid "Switching"
 msgstr ""
@@ -15680,17 +15680,17 @@ msgstr ""
 msgid "The copy"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:185
+#: lib/qpbx/web/live/cells/move_parts.ex:191
 #, elixir-autogen, elixir-format
 msgid "The copy is brought up to date. It still works as always."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:182
+#: lib/qpbx/web/live/cells/move_parts.ex:188
 #, elixir-autogen, elixir-format
 msgid "The copy is up to date. The old cell waits for its calls to end."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:230
+#: lib/qpbx/web/live/cells/move_parts.ex:236
 #, elixir-autogen, elixir-format
 msgid "The last one: %{time}."
 msgstr ""
@@ -15700,7 +15700,7 @@ msgstr ""
 msgid "The last try did not switch it, and it goes on in the old cell. The reason:"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:144
+#: lib/qpbx/web/live/cells/move_parts.ex:150
 #, elixir-autogen, elixir-format
 msgid "The new cell"
 msgstr ""
@@ -15710,7 +15710,7 @@ msgstr ""
 msgid "The new cell begins within a minute."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:100
+#: lib/qpbx/web/live/cells/move_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "The new cell has no certificate for its address yet. It gets one by itself, through the old cell."
 msgstr ""
@@ -15720,12 +15720,12 @@ msgstr ""
 msgid "The new cell has no route for emergency calls in its country."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:251
+#: lib/qpbx/web/live/cells/move_parts.ex:257
 #, elixir-autogen, elixir-format
 msgid "The new cell is taking it over."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/move_parts.ex:222
+#: lib/qpbx/web/live/cells/move_parts.ex:228
 #, elixir-autogen, elixir-format
 msgid "The old cell"
 msgstr ""
@@ -15735,7 +15735,7 @@ msgstr ""
 msgid "The switch is planned"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:93
+#: lib/qpbx/web/live/cells/moves_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "Then you choose when to switch: it is paused for a few minutes at most."
 msgstr ""
@@ -15745,12 +15745,12 @@ msgstr ""
 msgid "This is only the copy that stays for some days after the move. Change the organization in the cell %{cell}."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:114
+#: lib/qpbx/web/live/cells/moves_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "To move an organization, choose Move next to it in the list of organizations."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:82
+#: lib/qpbx/web/live/cells/moves_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "To the cell"
 msgstr ""
@@ -15770,7 +15770,7 @@ msgstr ""
 msgid "What changes in the old cell until the switch is copied too."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/moves_live.ex:100
+#: lib/qpbx/web/live/cells/moves_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "You will have to change DNS records for its address."
 msgstr ""
@@ -15873,4 +15873,14 @@ msgstr ""
 #: lib/qpbx/web/live/platform/trunks_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "SIP domain, if it is not the first address"
+msgstr ""
+
+#: lib/qpbx/web/live/cells/move_parts.ex:100
+#, elixir-autogen, elixir-format
+msgid "An IP trunk in the new cell already has the address of one of its carriers. Each address can belong to one trunk only."
+msgstr ""
+
+#: lib/qpbx/web/live/cells/moves_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "The cell it came from still has a copy of it. Remove that copy on the page of the earlier move first."
 msgstr ""

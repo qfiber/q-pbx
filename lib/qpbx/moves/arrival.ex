@@ -3,8 +3,9 @@ defmodule QPBX.Moves.Arrival do
   What has come of a company in the cell it goes to: its rows, kept aside until it is here, their secrets already under this cell's
   key, and its files, in their place under the keys they had. `write/3` makes the company of the rows.
   """
+  alias QPBX.Core
   alias QPBX.Core.Vault
-  alias QPBX.Moves.{Company, Move, Tables}
+  alias QPBX.Moves.{Accept, Company, Move, Tables}
   alias QPBX.Repo
   alias QPBX.Storage
 
@@ -158,18 +159,11 @@ defmodule QPBX.Moves.Arrival do
 
   @doc """
   Removes a move that is over (`gone`, so a file still on its way finds nobody: `put_file/3`) and all that came. While the
-  storage keeps one of its files the move stays, for the next time: its key must not be forgotten.
+  storage keeps one of its files the move stays, for the next time: its key must not be forgotten. Files of a company that is here are its own.
   """
   @spec drop(Move.t()) :: :ok
   def drop(%{role: "gone"} = move) do
-    :ok =
-      forget(
-        move,
-        for(
-          [key] <- query!("SELECT key FROM move_files WHERE move_id = $1", [uuid(move.id)]),
-          do: key
-        )
-      )
+    :ok = if Core.get_tenant(move.organization_id), do: clear(move), else: forget_all(move)
 
     query!(
       "DELETE FROM moves m WHERE id = $1 AND NOT EXISTS (SELECT FROM move_files WHERE move_id = m.id) RETURNING id",
@@ -177,6 +171,36 @@ defmodule QPBX.Moves.Arrival do
     )
 
     :ok
+  end
+
+  @doc "Removes all the files noted with the move."
+  @spec forget_all(Move.t()) :: :ok
+  def forget_all(move) do
+    keys = query!("SELECT key FROM move_files WHERE move_id = $1", [uuid(move.id)])
+    forget(move, List.flatten(keys))
+  end
+
+  @doc "In the old cell, before its rows go: the files that go after them, so that a restart in between leaves none."
+  @spec note_removal(Move.t(), [String.t()]) :: :ok
+  def note_removal(move, keys) do
+    query!(
+      "INSERT INTO move_files (move_id, key, state) SELECT $1, unnest($2::text[]), 'here' ON CONFLICT DO NOTHING",
+      [uuid(move.id), keys]
+    )
+
+    :ok
+  end
+
+  @doc "Whether files noted with this move are still to go; or with another move of the company (`:others`)."
+  @spec files_left?(Move.t(), :own | :others) :: boolean()
+  def files_left?(move, :own),
+    do: query!("SELECT 1 FROM move_files WHERE move_id = $1 LIMIT 1", [uuid(move.id)]) != []
+
+  def files_left?(move, :others) do
+    sql =
+      "SELECT 1 FROM move_files f JOIN moves m ON m.id = f.move_id WHERE m.organization_id = $1 AND m.id <> $2 LIMIT 1"
+
+    query!(sql, [uuid(move.organization_id), uuid(move.id)]) != []
   end
 
   @doc "It is here: its files are its own, and what was kept aside goes."
@@ -208,14 +232,25 @@ defmodule QPBX.Moves.Arrival do
   end
 
   @doc """
-  Makes the company of its rows, all of it or nothing. `trunks`: for each of the old cell's own trunks the one here that takes its place.
+  Makes the company of its rows, all of it or nothing, and only when they are its own (`Accept`). `trunks`: for each of the old cell's own trunks the one here that takes its place.
   """
   @spec write(Move.t(), %{String.t() => String.t()}) ::
-          :ok | {:error, {:not_this_company | :no_trunk | :refused, String.t()}}
+          :ok | {:error, {:not_this_company | :no_trunk | :refused | :not_accepted, String.t()}}
   def write(move, trunks \\ %{}) do
-    Company.in_company(move.organization_id, fn ->
+    written = fn ->
       with :ok <- known_trunks(move, trunks), do: insert_all(Tables.copied(), move, trunks)
+    end
+
+    # Looked at outside the company's row-level security, which would hide what it must not touch.
+    Repo.transaction(fn ->
+      with :ok <- Company.in_company(move.organization_id, written),
+           :ok <- Accept.check(move.organization_id) do
+        :ok
+      else
+        {:error, why} -> Repo.rollback(why)
+      end
     end)
+    |> then(fn result -> with {:ok, :ok} <- result, do: :ok end)
   end
 
   defp insert_all(tables, move, trunks) do

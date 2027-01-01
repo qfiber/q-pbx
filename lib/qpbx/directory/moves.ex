@@ -11,13 +11,13 @@ defmodule QPBX.Directory.Moves do
   @counts ~w(rows_total rows_done files_total files_done files_missing)
   @highest 1_000_000_000_000
   # What the new cell may say stands in the way; how many names a cell gives in one list.
-  @stands ~w(plan reseller emergency certificate)
+  @stands ~w(plan reseller emergency trunk_address certificate)
   @most 1_000
   # The old cell's copy stays while the new one was not heard of for so long.
   @fresh_minutes 10
 
   @spec start(String.t(), String.t(), term()) ::
-          {:ok, Move.t()} | {:error, :not_found | :same_cell | :busy}
+          {:ok, Move.t()} | {:error, :not_found | :same_cell | :busy | :old_copy}
   def start(organization_id, to_name, actor) do
     Repo.transaction(fn ->
       # Locked by id: two moves between the same cells, started at once, one after the other.
@@ -34,7 +34,8 @@ defmodule QPBX.Directory.Moves do
            %Cell{} = from <- Enum.find(cells, &(&1.id == from_id)),
            {:to, %Cell{}} <- {:to, to},
            {:same, false} <- {:same, from.id == to.id},
-           {:busy, false} <- {:busy, busy?(id, [from.id, to.id])} do
+           {:busy, false} <- {:busy, busy?(id, [from.id, to.id])},
+           {:old_copy, false} <- {:old_copy, old_copy?(id, to.id)} do
         # Back to a cell that still keeps its copy: that one goes first.
         ask_removal(
           from m in kept(), where: m.organization_id == ^id and m.from_cell_id == ^to.id
@@ -46,6 +47,7 @@ defmodule QPBX.Directory.Moves do
       else
         {:same, true} -> Repo.rollback(:same_cell)
         {:busy, true} -> Repo.rollback(:busy)
+        {:old_copy, true} -> Repo.rollback(:old_copy)
         _ -> Repo.rollback(:not_found)
       end
     end)
@@ -56,6 +58,16 @@ defmodule QPBX.Directory.Moves do
     Repo.exists?(
       from m in open(),
         where: m.organization_id == ^id or (m.from_cell_id in ^pair and m.to_cell_id in ^pair)
+    )
+  end
+
+  # Further on only once the cell before has nothing of it left, late records included: else it would hear of two moves.
+  defp old_copy?(id, to_id) do
+    Repo.exists?(
+      from m in Move,
+        join: c in assoc(m, :from_cell),
+        where: m.organization_id == ^id and m.state == "moved" and is_nil(m.removed_at),
+        where: m.from_cell_id != ^to_id and is_nil(c.removed_at)
     )
   end
 
@@ -179,30 +191,16 @@ defmodule QPBX.Directory.Moves do
 
   @doc """
   Keeps what a cell says of its moves, and answers with all it takes part in: those switched too, for the new cell until the old
-  one removed its copy, and for the old one for good (restored from a backup, it has the company again), unless the company moved on.
+  one removed its copy or was removed itself, and for the old one for good (restored from a backup, it has the company again), unless the
+  company came back there.
   """
   @spec of(Cell.t(), term()) :: {:ok, %{moves: [map()]}} | {:error, :invalid_request}
   def of(cell, said) when is_list(said) and length(said) <= 1_000 do
     said = for %{"id" => "" <> id} = s <- said, into: %{}, do: {id, s}
 
-    mine =
-      from m in Move,
-        as: :move,
-        where: m.from_cell_id == ^cell.id or (m.to_cell_id == ^cell.id and is_nil(m.removed_at)),
-        where: m.state != "cancelled",
-        where:
-          is_nil(m.moved_at) or
-            not exists(
-              from n in Move,
-                where: n.organization_id == parent_as(:move).organization_id,
-                where: n.state == "moved" and n.inserted_at > parent_as(:move).inserted_at
-            ),
-        order_by: m.id,
-        lock: "FOR UPDATE"
-
     {:ok, moves} =
       Repo.transaction(fn ->
-        for m <- Repo.all(mine) do
+        for m <- Repo.all(mine(cell)) do
           m |> heard(cell, said[m.id]) |> MoveSwitch.advance() |> told_to(cell)
         end
       end)
@@ -212,14 +210,44 @@ defmodule QPBX.Directory.Moves do
 
   def of(_cell, _said), do: {:error, :invalid_request}
 
+  defp mine(cell) do
+    from m in Move,
+      as: :move,
+      join: f in assoc(m, :from_cell),
+      # Not yet written in the new cell, it is its own all the same.
+      where:
+        m.from_cell_id == ^cell.id or
+          (m.to_cell_id == ^cell.id and is_nil(m.removed_at) and
+             (is_nil(f.removed_at) or is_nil(m.arrived_at))),
+      where: m.state != "cancelled",
+      where:
+        is_nil(m.moved_at) or
+          not exists(
+            from n in Move,
+              where: n.organization_id == parent_as(:move).organization_id,
+              where: n.state == "moved" and n.inserted_at > parent_as(:move).inserted_at,
+              where:
+                n.to_cell_id == parent_as(:move).from_cell_id or
+                  parent_as(:move).to_cell_id == ^cell.id
+          ),
+      order_by: m.id,
+      lock: fragment("FOR UPDATE OF ?", m)
+  end
+
   # The new cell must know that it is its own before it commits it: only then may it say that it has it.
   defp heard(%{to_cell_id: id} = m, %{id: id}, %{} = said) do
-    arrived = if m.state == "moved" and said["arrived"] == true, do: now()
+    # Restored from a backup of before, it no longer has it: the old cell's copy must stay.
+    arrived =
+      case said["arrived"] do
+        true when m.state == "moved" -> m.arrived_at || now()
+        false -> nil
+        _ -> m.arrived_at
+      end
 
     m
     |> Ecto.Changeset.change(
       said: from_new(said, m.said),
-      arrived_at: m.arrived_at || arrived
+      arrived_at: arrived
     )
     |> Repo.update!()
     |> MoveSwitch.did(:to, said["ready"])

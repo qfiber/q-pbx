@@ -136,7 +136,8 @@ defmodule QPBX.Moves.Company do
     "SELECT row ->> 'sip_domain', row ->> 'custom_domain' FROM move_rows WHERE move_id = $1 AND table_name = 'tenants'"
     |> query!([uuid(move.id)])
     |> List.flatten()
-    |> Enum.reject(&is_nil/1)
+    # A certificate is asked for them before anything else of it is looked at.
+    |> Enum.filter(&QPBX.Core.free_address?(&1, move.organization_id))
   end
 
   @doc "Runs `fun` under the company's row-level security, in one transaction."

@@ -2755,6 +2755,9 @@ Kamailio gets its real config.
   the copy left behind counted toward its reseller's limits and in the directory's lists; a cell that left the directory could never remove one (a platform admin can now). Guide page, no `/v1` for moves.
   Lab (`directory-move.mjs`, now through the pages in Chrome): 39 passed; paused 3 s, a phone without a cell for 2 s. Not seen in the lab: a switch planned for later, and deleting a copy after leaving the
   directory (tests only). Next: M-6, main merged in, one bug and one security review of the whole, the done-when.
+- 2027-01-01: moving a company between cells (#10), M-6, first part: one bug and one security review of the whole, and their findings fixed with tests. The new cell checks every
+  row it is handed (`QPBX.Moves.Accept`), the directory only hands over names that were the company's; a copy goes before the next move to a third cell, and stays when the new cell lost the
+  company again; an interrupted removal goes on; messages stored during the pause follow; a cancelled move's files go beside the other moves; the old cell tells the company nothing more. Next: the lab check with faults.
 
 ## Next
 

@@ -81,6 +81,22 @@ defmodule QPBX.Core.Addresses do
       Repo.one(from t in Tenant, where: t.sip_domain == ^host or t.custom_domain == ^host)
   end
 
+  @doc "Whether a name that another cell gives for this company may be its address here: a domain name, and nobody else's."
+  @spec free_for?(term(), String.t()) :: boolean()
+  def free_for?(host, tenant_id) do
+    base = QPBX.Core.sip_base_domain()
+
+    is_binary(host) and host =~ @domain and host not in [base, portal_host()] and
+      not Repo.exists?(
+        from r in here(),
+          where: r.portal_domain == ^host or fragment("? || ?", r.slug, ^("." <> base)) == ^host
+      ) and
+      not Repo.exists?(
+        from t in Tenant,
+          where: t.id != ^tenant_id and (t.sip_domain == ^host or t.custom_domain == ^host)
+      )
+  end
+
   defp here, do: from(r in Reseller, where: not r.from_directory or r.moved)
 
   @doc "Whether `host` is a company's or reseller's own domain, not one under the base domain."

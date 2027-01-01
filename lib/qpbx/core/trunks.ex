@@ -95,6 +95,18 @@ defmodule QPBX.Core.Trunks do
     |> Changes.announce(tid, "trunks")
   end
 
+  @doc "Whether another IP trunk here, whosever, has one of these addresses."
+  @spec address_taken?([String.t()], String.t() | nil) :: boolean()
+  def address_taken?(hosts, trunk_id \\ nil) do
+    query =
+      from a in TrunkAddress,
+        join: t in Trunk,
+        on: t.id == a.trunk_id,
+        where: t.auth_mode == "ip" and a.host in ^hosts
+
+    Repo.exists?(if trunk_id, do: where(query, [_, t], t.id != ^trunk_id), else: query)
+  end
+
   # Checked across tenants (row-level security would hide the others), outside the write.
   # shortcut: two tenants saving the same IP at the same instant could both pass; add a unique
   # index on a denormalized auth_mode column if that ever matters.
@@ -111,14 +123,7 @@ defmodule QPBX.Core.Trunks do
         do: Repo.all(from a in TrunkAddress, where: a.trunk_id == ^trunk_id, select: a.host),
         else: hosts
 
-    query =
-      from a in TrunkAddress,
-        join: t in Trunk,
-        on: t.id == a.trunk_id,
-        where: t.auth_mode == "ip" and a.host in ^hosts
-
-    query = if trunk_id, do: where(query, [_, t], t.id != ^trunk_id), else: query
-    taken = Ecto.Changeset.get_field(cs, :auth_mode) == "ip" and Repo.exists?(query)
+    taken = Ecto.Changeset.get_field(cs, :auth_mode) == "ip" and address_taken?(hosts, trunk_id)
 
     if taken,
       do:

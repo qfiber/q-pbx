@@ -13,6 +13,7 @@ defmodule QPBX.Moves do
       QPBX.Edge,
       QPBX.Events,
       QPBX.Fax,
+      QPBX.Firewall,
       QPBX.Integrations,
       QPBX.Provisioning,
       QPBX.Repo,

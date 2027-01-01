@@ -17,9 +17,14 @@ defmodule QPBX.Telephony.TenantRemoval do
   @doc "A company that is in another cell now (#10)."
   def remove_moved(tenant), do: take(tenant, &QPBX.Core.remove_moved_tenant/1)
 
-  defp take(tenant, delete) do
+  @doc "The keys of all its stored files."
+  def all_keys(tenant) do
     logos = Enum.reject([tenant.logo_light, tenant.logo_dark], &is_nil/1)
-    keys = Enum.uniq(logos ++ file_keys(tenant.id) ++ QPBX.Fax.tenant_file_keys(tenant.id))
+    Enum.uniq(logos ++ file_keys(tenant.id) ++ QPBX.Fax.tenant_file_keys(tenant.id))
+  end
+
+  defp take(tenant, delete) do
+    keys = all_keys(tenant)
 
     with {:ok, t} <- delete.(tenant) do
       # shortcut: a plain hold-music copy in the temp folder (tmpfs) stays until a reboot.

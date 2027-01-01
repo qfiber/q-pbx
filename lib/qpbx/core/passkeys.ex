@@ -302,7 +302,11 @@ defmodule QPBX.Core.Passkeys do
   defp ours?(host),
     do:
       host == URI.parse(Application.get_env(:qpbx, :portal_url, "")).host or
-        (not Addresses.custom?(host) and Addresses.owner(host) != nil)
+        (not Addresses.custom?(host) and here?(Addresses.owner(host)))
+
+  # The address of a company that moved away leads to its new cell.
+  defp here?(nil), do: false
+  defp here?(owner), do: Map.get(owner, :moved_to) == nil
 
   ## Helpers
 

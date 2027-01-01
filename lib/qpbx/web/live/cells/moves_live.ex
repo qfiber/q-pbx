@@ -59,6 +59,16 @@ defmodule QPBX.Web.Cells.MovesLive do
            )
          )}
 
+      {:error, :old_copy} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext(
+             "The cell it came from still has a copy of it. Remove that copy on the page of the earlier move first."
+           )
+         )}
+
       {:error, _} ->
         {:noreply,
          put_flash(socket, :error, gettext("Not started: the organization or the cell changed."))}

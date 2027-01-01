@@ -191,10 +191,10 @@ defmodule QPBX.Directory.Index do
       where: is_nil(e.organization_id) or e.organization_id not in subquery(coming)
   end
 
-  @doc "A company's names go from one cell to another, `cell`, whose row the caller has locked, in the caller's transaction."
-  @spec hand_over(String.t(), String.t(), Cell.t()) ::
-          :ok | {:error, :too_many_names | :not_there}
-  def hand_over(organization_id, from_id, cell) do
+  @doc "A company's names go from one cell to another, `cell`, whose row the caller has locked, in the caller's transaction. `digests`: the names it has there."
+  @spec hand_over(String.t(), String.t(), Cell.t(), [String.t()]) ::
+          :ok | {:error, :too_many_names | :not_there | :not_its_own}
+  def hand_over(organization_id, from_id, cell, digests) do
     lock_names()
 
     names =
@@ -205,6 +205,10 @@ defmodule QPBX.Directory.Index do
     cond do
       not Repo.exists?(from e in names, where: e.kind == "slug") ->
         {:error, :not_there}
+
+      # What the old cell made up for it, another's number for example.
+      digests -- Enum.map(Repo.all(names), &Core.name_digest/1) != [] ->
+        {:error, :not_its_own}
 
       held + Repo.aggregate(names, :count) > Core.platform_limits().directory_names_per_cell ->
         {:error, :too_many_names}

@@ -11,12 +11,39 @@ defmodule QPBX.FullCompany do
   alias QPBX.Repo
   alias QPBX.Storage
 
-  # An owner of another kind: such a row is not a company's.
+  # An owner of another kind: such a row is not a company's. And what the new cell looks at (`QPBX.Moves.Accept`).
   @fixed %{
-    "passkeys" => %{"platform_admin_id" => nil, "reseller_admin_id" => nil},
+    "passkeys" => %{
+      "platform_admin_id" => nil,
+      "reseller_admin_id" => nil,
+      "public_key" => "\\x" <> Base.encode16(:erlang.term_to_binary(%{1 => 2, 3 => -7}))
+    },
+    "trunks" => %{
+      "auth_mode" => "registration",
+      "auth_username" => "login",
+      "domain" => "carrier.example.test",
+      "codecs" => ["PCMA"],
+      "fax_mode" => "t38",
+      "caller_id_mode" => "own_number",
+      "default_caller_id" => "+97231234567",
+      "emergency_location" => "none"
+    },
+    "trunk_addresses" => %{
+      "host" => "192.0.2.77",
+      "port" => 5061,
+      "transport" => "tls",
+      "priority" => 1,
+      "weight" => 1
+    },
     "api_keys" => %{"reseller_id" => nil},
     "billing_discounts" => %{"reseller_id" => nil},
-    "firewall_entries" => %{"level" => "tenant"}
+    "firewall_entries" => %{
+      "level" => "tenant",
+      "kind" => "allow",
+      "scope" => "sip",
+      "cidr" => "198.51.100.0/24",
+      "family" => "v4"
+    }
   }
 
   @doc "The company; `with:` columns set to a value (`{table, column} => value`), such as a trunk of the cell's own."

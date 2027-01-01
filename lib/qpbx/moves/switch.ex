@@ -45,29 +45,46 @@ defmodule QPBX.Moves.Switch do
         in_background({:phones, id}, phones(id))
 
       %{} = tenant when move.remove ->
-        if Late.fetched?(move), do: remove(tenant), else: :ok
+        if Late.fetched?(move), do: remove(move, tenant), else: :ok
+
+      nil ->
+        finish_removal(move)
 
       _ ->
         :ok
     end
   end
 
+  # Cut off before its last file.
+  defp finish_removal(%{organization_id: id} = move) do
+    if Arrival.files_left?(move, :own),
+      do: in_background({:removal, id}, fn -> Arrival.forget_all(move) end),
+      else: :ok
+  end
+
   defp phones(id), do: fn -> Provisioning.provision_all(id) end
 
-  defp remove(%{id: id} = tenant),
-    do: if(Check.quiet?(id), do: in_background({:removal, id}, removal(tenant)), else: :ok)
+  defp remove(move, %{id: id} = tenant),
+    do: if(Check.quiet?(id), do: in_background({:removal, id}, removal(move, tenant)), else: :ok)
 
-  defp removal(tenant) do
+  defp removal(move, tenant) do
     fn ->
       :ok = Billing.record_days()
+      :ok = Arrival.note_removal(move, Telephony.tenant_files(tenant))
 
-      with {:error, why} <- Telephony.remove_moved_tenant(tenant),
-           do: Logger.error("move: the copy of #{tenant.id} is not removed: #{inspect(why)}")
+      case Core.remove_moved_tenant(tenant) do
+        {:ok, _} ->
+          Arrival.forget_all(move)
+
+        {:error, why} ->
+          Logger.error("move: the copy of #{tenant.id} is not removed: #{inspect(why)}")
+      end
     end
   end
 
+  @doc false
   # Once in the whole cell at a time.
-  defp in_background(name, fun) do
+  def in_background(name, fun) do
     {:ok, _} =
       Task.Supervisor.start_child(QPBX.Moves.Tasks, fn ->
         if :global.register_name({__MODULE__, name}, self()) == :yes, do: fun.()
@@ -88,7 +105,11 @@ defmodule QPBX.Moves.Switch do
 
   @doc "In the new cell: the last round and the switch. While the old one has it paused."
   @spec enter(Move.t()) :: :ok | {:error, String.t()}
-  def enter(move), do: enter(move, fn -> Directory.ask_switch(move.id, move.try) end)
+  def enter(move),
+    do:
+      enter(move, fn ->
+        Directory.ask_switch(move.id, move.try, Core.tenant_name_digests(move.organization_id))
+      end)
 
   @doc false
   def enter(move, ask) do
@@ -151,6 +172,7 @@ defmodule QPBX.Moves.Switch do
   end
 
   defp words({:no_trunk, _}), do: "it uses a trunk of the old cell for which none is chosen"
+  defp words({:not_accepted, what}), do: "the new cell does not accept what came: #{what}"
   defp words({why, what}), do: "the new cell's database does not take it: #{why}, #{what}"
 
   defp note(move, fields) do

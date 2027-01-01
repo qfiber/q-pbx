@@ -41,7 +41,8 @@ defmodule QPBX.Directory.MoveSwitch do
 
   @doc """
   What stands in the way: `%{code: code, names: names}` with `not_prepared`, `trunks` (those of the old cell without one
-  chosen in the new), or what the new cell says: `plan`, `reseller`, `emergency` (no route in its country).
+  chosen in the new), or what the new cell says: `plan`, `reseller`, `emergency` (no route in its country), `trunk_address`
+  (a carrier's address that an IP trunk there has), `certificate`.
   """
   @spec blocked(Move.t()) :: [%{code: String.t(), names: [String.t()]}]
   def blocked(move) do
@@ -113,17 +114,20 @@ defmodule QPBX.Directory.MoveSwitch do
 
   def did(move, _cell, _try), do: move
 
-  @doc "The new cell is about to commit the company: the names are its own from here on. The same try again is `:ok` again."
-  @spec over(struct(), String.t(), integer()) ::
+  @doc """
+  The new cell is about to commit the company: the names are its own from here on. The same try again is `:ok` again.
+  `names`: those of the company as it is written there (`QPBX.Core.tenant_name_digests/1`), all of them its own in the old cell.
+  """
+  @spec over(struct(), String.t(), integer(), [String.t()]) ::
           :ok | {:error, :refused | :busy | :unknown_cell}
-  def over(cell, id, try) do
+  def over(cell, id, try, names \\ []) do
     # The cell first, as wherever both are locked.
     with_move(cell, id, try, fn
       %{state: "moved"} ->
         :ok
 
       %{state: "moving", held_at: %DateTime{}} = move ->
-        case Index.hand_over(move.organization_id, move.from_cell_id, cell) do
+        case Index.hand_over(move.organization_id, move.from_cell_id, cell, names) do
           :ok ->
             audit(@actor, "directory.moved", move)
             change(move, state: "moved", moved_at: now())

@@ -2,8 +2,8 @@ defmodule QPBX.Moves.CompanyTest do
   @moduledoc "A company brought into this cell from another (`QPBX.OldCell`), cut off, brought up to date, and written."
   use QPBX.DataCase, async: false
 
-  alias QPBX.{Core, DirectoryNginx, FullCompany, OldCell, Storage}
-  alias QPBX.Moves.{Arrival, Company, Move, Prepare, Tables}
+  alias QPBX.{Core, DirectoryNginx, Fixtures, FullCompany, OldCell, Storage}
+  alias QPBX.Moves.{Arrival, Check, Company, Move, Prepare, Tables}
 
   @moduletag :capture_log
   @actor {:system, "test"}
@@ -164,6 +164,8 @@ defmodule QPBX.Moves.CompanyTest do
 
     kept = Map.keys(copy.files) -- [gone, also]
     for key <- kept, do: assert({:ok, _} = Storage.get(key))
+    # Cancelled before it was here.
+    OldCell.leave(tenant, %{files: %{}})
     Repo.update_all(Move, set: [role: "gone"])
     assert :ok = Arrival.drop(%{move | role: "gone"})
     for key <- kept, do: assert(Storage.get(key) == {:error, :enoent})
@@ -248,6 +250,99 @@ defmodule QPBX.Moves.CompanyTest do
 
     assert {:error, {:refused, "user_roles: foreign_key_violation"}} = Arrival.write(move)
     assert Core.get_tenant(tenant.id) == nil
+  end
+
+  test "what would reach beyond the company is not accepted, whatever the old cell sends" do
+    neighbour = FullCompany.make()
+
+    theirs = fn table ->
+      column(table, "id", neighbour.id) |> hd() |> hd() |> Ecto.UUID.load!()
+    end
+
+    {%{id: reseller}, _} = Fixtures.reseller_admin_fixture()
+    admin = Fixtures.platform_admin_fixture()
+
+    {:ok, shared} =
+      Core.create_trunk(
+        %Core.Scope{kind: :platform},
+        %{name: "Shared", auth_mode: "ip", addresses: [%{host: "192.0.2.9"}]},
+        @actor
+      )
+
+    {tenant, copy} = elsewhere()
+    portal = URI.parse(Application.get_env(:qpbx, :portal_url)).host
+    bomb = :erlang.term_to_binary(String.duplicate("a", 100_000), [:compressed])
+
+    for {table, changes, what} <- [
+          {"trunk_addresses", %{"trunk_id" => shared.id}, "trunk_addresses.trunk_id"},
+          {"voicemails", %{"mailbox_id" => theirs.("mailboxes")}, "voicemails.mailbox_id"},
+          {"devices", %{"extension_id" => theirs.("extensions")}, "devices.extension_id"},
+          {"passkeys", %{"platform_admin_id" => admin.id, "user_id" => nil},
+           "passkeys.platform_admin_id"},
+          {"passkeys", %{"public_key" => "\\x" <> Base.encode16(bomb)}, "passkeys.public_key"},
+          {"dids", %{"reseller_id" => reseller}, "dids.reseller_id"},
+          {"firewall_entries", %{"cidr" => "0.0.0.0/0"}, "firewall_entries"},
+          {"firewall_entries", %{"cidr" => "not an address"}, "firewall_entries"},
+          {"firewall_entries", %{"scope" => "all"}, "firewall_entries"},
+          {"trunks", %{"auth_username" => "a\"b"}, "trunks"},
+          {"tenants", %{"sip_domain" => portal}, "tenants.sip_domain"},
+          {"tenants", %{"custom_domain" => neighbour.sip_domain}, "tenants.custom_domain"},
+          {"tenants", %{"custom_domain" => "x; rm"}, "tenants.custom_domain"}
+        ] do
+      move = move(tenant.id, "https://old.example.test")
+      put(move, update_in(copy.rows[table], fn [line | _] -> [with_changes(line, changes)] end))
+      assert {what, Arrival.write(move)} == {what, {:error, {:not_accepted, what}}}
+      assert Core.get_tenant(tenant.id) == nil
+
+      # Nor is a certificate asked for such a name.
+      for name <- Map.values(changes),
+          table == "tenants",
+          do: refute(name in Map.keys(QPBX.Moves.coming_domains()))
+
+      Repo.delete_all(Move)
+    end
+
+    # A carrier's address that an IP trunk here has: known before the switch, and refused by it.
+    copy =
+      put_in(
+        copy.rows["trunks"],
+        Enum.map(copy.rows["trunks"], &with_changes(&1, %{"auth_mode" => "ip"}))
+      )
+
+    move = move(tenant.id)
+    put(move, copy)
+    refute "trunk_address" in Check.coming(move).stands
+
+    Repo.update_all(from(a in Core.TrunkAddress, where: a.trunk_id == ^shared.id),
+      set: [host: "192.0.2.77"]
+    )
+
+    assert "trunk_address" in Check.coming(move).stands
+    assert {:error, {:not_accepted, "trunk_addresses.host"}} = Arrival.write(move)
+
+    Repo.update_all(from(a in Core.TrunkAddress, where: a.trunk_id == ^shared.id),
+      set: [host: "192.0.2.9"]
+    )
+
+    assert :ok = Arrival.write(move)
+  end
+
+  defp with_changes(%{"row" => row} = line, changes) do
+    json = row |> Jason.decode!() |> Map.merge(changes)
+    [[text]] = Repo.query!("SELECT $1::jsonb::text", [json]).rows
+    %{line | "row" => text}
+  end
+
+  test "files of a company that is here are not removed with a move that is over" do
+    {tenant, copy} = elsewhere()
+    move = move(tenant.id)
+    put(move, copy)
+    [{key, plain} | _] = Map.to_list(copy.files)
+    :ok = Arrival.expect(move, [key])
+    :ok = Arrival.put_file(move, key, plain)
+    assert :ok = Arrival.write(move)
+    assert :ok = Arrival.drop(%{move | role: "gone"})
+    assert Storage.get(key) == {:ok, plain}
   end
 
   test "routes and numbers on the old cell's own trunk take the one chosen here" do

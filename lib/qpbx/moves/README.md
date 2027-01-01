@@ -1,8 +1,8 @@
 # Moves (`QPBX.Moves`)
 
-**Purpose:** a company moved from one cell of a directory to another (#10, `docs/MOVES.md`). Built so far (M-1 to M-4): the new cell
+**Purpose:** a company moved from one cell of a directory to another (#10, `docs/MOVES.md`). The new cell
 fetches a company while it goes on working in the old one, which then pauses it, and it is switched; its address, certificate and phones follow, and the old cell's
-copy goes. No page does it yet, only `start_move/3`, `switch_move/3` and `remove_move_copy/2` of `QPBX.Directory` on the directory.
+copy goes. The directory's pages do it (`web/live/cells/`), through `start_move/3`, `switch_move/3` and `remove_move_copy/2` of `QPBX.Directory`.
 
 **How it goes:**
 - `Follow` (on each cell's leader, once a minute, every two seconds during a switch) asks the directory which moves the cell takes part in, tells how far they are (`Check`: what stands in the way, trunks to choose, phones set up by hand), and
@@ -18,7 +18,10 @@ copy goes. No page does it yet, only `start_move/3`, `switch_move/3` and `remove
   the directory. Refused by this database: the try is given up. The answer lost: at the next look the directory says `moved`, and it is written without asking. A cell restored from
   an older backup (`copied_try`) copies again first.
 - `Arrival.write/2` makes the company of the rows, all or nothing, in one transaction. `trunks`: the old cell's own trunks to the ones
-  here. `{:error, {why, what}}`: `:not_this_company`, `:no_trunk`, `:refused` (table and the database's code, never the row).
+  here. `{:error, {why, what}}`: `:not_this_company`, `:no_trunk`, `:refused` (table and the database's code, never the row), `:not_accepted` (table and column).
+- `Accept`, in the same transaction: a broken or hostile old cell harms only the company it hands over. Every foreign key leads to the company's own rows (found in the catalog, so a
+  new table is covered); no passkey, key or discount of an admin or reseller; its address, domain, trunks and firewall entries as the forms take them. The directory then hands over only
+  while every name written (`Core.tenant_name_digests/1`) was the company's in the old cell.
 
 **What is outside its rows:**
 - *Certificate, before the switch:* the company's address still leads to the old cell, so the authority asks there. That cell's nginx hands a question it has no answer to on to the app, which sends it to
@@ -27,10 +30,11 @@ copy goes. No page does it yet, only `start_move/3`, `switch_move/3` and `remove
 - *Phones:* the view `kamailio.domains` has `moving:<address>` in the old cell: `out` while it is prepared (phones are told to register every minute), `gone` once it is switched (503, and their
   connections close). Those that fetch their settings are told to do so, and get the new cell's portal in them from the old one (`tenants.moved_address`).
 - *Trunks:* the old cell no longer registers those of a company that is gone.
-- *Late records* (`Late`): what the old cell wrote after the last copy (an emergency call in the pause, a call that still came there). The new cell asks once a minute for calls, their paths, recordings and
-  SIP messages since `moves.late_until`; each comes once, and one deleted here since does not come back.
+- *Late records* (`Late`): what the old cell wrote after the last copy (an emergency call in the pause, a call that still came there). The new cell asks once a minute for calls, their paths, recordings, voicemails and
+  SIP messages since `moves.late_until`; each comes once, and one deleted here since does not come back. Once the whole company is deleted here nothing is taken, but the old cell hears that it may remove its copy.
 - *Removal:* the directory says `remove` once the company arrived, and `move_keep_days` (`Core.PlatformLimits`) have passed or an admin asked, and it heard from the new cell in the last 10 minutes. The old
   cell does it when it wrote no call for 30 minutes (`Check.quiet?/1`) and the new one has fetched all late records older than that (`Late.fetched?/1`): rows, files and numbers go, its names are not released (they are the new cell's).
+  The files are noted in `move_files` before the rows go, so that a restart in between leaves none; `removed` is said when the last is gone, and until then the company does not come back.
 
 **Comparing:** each row is in one of 4,096 buckets by the MD5 of its JSON text, and a bucket has a count and a digest. Equal
 digests, equal rows; so the same comparison serves the first copy, what follows it and the proof before the switch. One question brings the digests of all tables: during the pause each costs a round trip. A secret is in no digest
@@ -53,6 +57,8 @@ as the old cell from a copy of it.
 **Events:** none. Audited in both cells: `move.started`, `move.ended`, and Core's `move.paused`, `move.resumed`, `move.gone`, `move.arrived`, `move.removed`.
 
 **Gotchas:**
+- A company goes on to a third cell only once the one before has removed its copy (`:old_copy`); back to that one it may go at once.
+- `move_files` of a move that is over are removed only while the company is not in this cell.
 - Both cells need the same tables and columns (`shape`), else a column the new cell does not know would be dropped in silence: 409 until both are upgraded.
 - A file whose key is here already, though it did not come with this move, is another company's: the round fails and touches nothing.
 - A file that the old cell cannot read either counts as `files_missing` and holds nothing up.

@@ -65,7 +65,7 @@ defmodule QPBX.Web.DirectoryController do
   def switch(conn, %{"move" => "" <> id, "try" => try} = params) when is_integer(try) do
     result =
       case Directory.line(params["problem"]) do
-        nil -> Directory.move_over(cell(conn), id, try)
+        nil -> Directory.move_over(cell(conn), id, try, List.wrap(params["names"]))
         problem -> Directory.give_up_move(cell(conn), id, try, problem)
       end
 

@@ -57,6 +57,8 @@ If anything fails before the state is **Moved**, the organization goes on in the
 | "Its plan is not in the new cell." | Wait a few minutes: plans are copied from the directory. Then check under **Platform > Cells** that the cell takes the directory's settings. |
 | "The new cell has no certificate for its address yet." | Check that the DNS records exist and lead to the old cell. The reason is shown below the message. |
 | "The last try did not switch it" | Read the reason. Often its calls did not end in time: choose a quieter hour, or tick **End its calls after the wait**. |
+| "An IP trunk in the new cell already has the address of one of its carriers." | The organization has its own trunk to a carrier that the new cell uses too. Remove one of the two trunks, or let the organization use the cell's trunk. |
+| "The cell it came from still has a copy of it." | The organization moved before, and that cell keeps its copy for some days. Press **Remove it now** on the page of the earlier move, and start again once it is gone. |
 | Calls still come to the old cell | A DNS record or a carrier still has the old address. |
 
 ## Next

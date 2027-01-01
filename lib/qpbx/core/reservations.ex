@@ -169,6 +169,17 @@ defmodule QPBX.Core.Reservations do
   @spec all() :: Enumerable.t()
   def all, do: Stream.flat_map(@sources, &rows/1)
 
+  @doc "All names of a company here, each as `digest/1`."
+  @spec digests(String.t()) :: [String.t()]
+  def digests(tenant_id), do: {:organization, tenant_id} |> entries() |> Enum.map(&digest/1)
+
+  @doc "A name in 16 characters, to compare many in one request."
+  # shortcut: a request to the directory takes 1 MB, some 50,000 names of one company; ask in parts when one has more.
+  @spec digest(%{:kind => String.t(), :value => String.t(), optional(any()) => any()}) ::
+          String.t()
+  def digest(%{kind: kind, value: value}),
+    do: :sha256 |> :crypto.hash("#{kind} #{value}") |> binary_part(0, 12) |> Base.encode64()
+
   defp reserved(changesets, actor, write, ticket) do
     {old, current, new} = names(changesets)
     kept = Enum.map(current, &elem(&1, 2))
@@ -231,7 +242,8 @@ defmodule QPBX.Core.Reservations do
   defp entries({:organization, id}) do
     for {_, schema, field, owners} = source <- @sources,
         owned = Enum.reduce(owners, dynamic(false), &dynamic([s], field(s, ^&1) == ^id or ^&2)),
-        row <- Repo.all(from s in set(schema, field), where: ^owned),
+        row <-
+          Repo.all(from s in set(schema, field), where: ^owned, select: map(s, ^[field | owners])),
         do: entry(source, row)
   end
 

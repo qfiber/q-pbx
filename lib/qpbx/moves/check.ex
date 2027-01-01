@@ -5,7 +5,7 @@ defmodule QPBX.Moves.Check do
   """
   alias QPBX.{Core, Edge}
   alias QPBX.Core.TenantCertificate
-  alias QPBX.Moves.{Company, Move, Tables}
+  alias QPBX.Moves.{Arrival, Company, Move, Tables}
 
   import Company, only: [query!: 2, uuid: 1]
 
@@ -52,10 +52,10 @@ defmodule QPBX.Moves.Check do
 
   @doc "In the old cell, once it is gone: whether its copy is `removed`, else the `calls` that still came for it, and when the `last_call` did."
   @spec left(Move.t()) :: map()
-  def left(%{organization_id: id}) do
+  def left(%{organization_id: id} = move) do
     case Core.get_tenant(id) do
       nil ->
-        %{removed: true}
+        %{removed: not Arrival.files_left?(move, :own)}
 
       _ ->
         [[calls, last]] =
@@ -82,11 +82,11 @@ defmodule QPBX.Moves.Check do
 
   @doc """
   In the new cell: its `trunks`, and what `stands` in the way, as far as the rows that came tell; the `certificate` of the company's
-  address, unless none is needed; where its names lead (`dns`, not while it is switched: a name server may take seconds to answer); and
+  address, unless none is needed; where its names lead (`dns`, not while a company is switched: a name server may take seconds to answer); and
   once it is here, how many of its phones are `online` and which are `away`.
   """
-  @spec coming(Move.t()) :: map()
-  def coming(move) do
+  @spec coming(Move.t(), boolean()) :: map()
+  def coming(move, dns? \\ true) do
     domains = Company.domains(move)
     certificate = certificate(domains)
 
@@ -100,12 +100,13 @@ defmodule QPBX.Moves.Check do
             {"plan", lacks?(move, "plan_id", "plans")},
             {"reseller", lacks?(move, "reseller_id", "resellers")},
             {"emergency", not Core.emergency_route?(country(move))},
+            {"trunk_address", Core.trunk_address_taken?(trunk_addresses(move))},
             {"certificate", certificate not in [nil, "issued"]}
           ],
           do: code
 
     %{trunks: trunks, stands: stands, certificate: certificate}
-    |> then(&if move.state == "moving", do: &1, else: Map.put(&1, :dns, dns(domains)))
+    |> then(&if dns?, do: Map.put(&1, :dns, dns(domains)), else: &1)
     |> then(&if move.arrived_at, do: Map.put(&1, :phones, phones(move.organization_id)), else: &1)
   end
 
@@ -159,6 +160,17 @@ defmodule QPBX.Moves.Check do
         "SELECT 1 FROM move_rows r WHERE r.move_id = $1 AND r.table_name = 'tenants' AND r.row ->> '#{column}' IS NOT NULL AND NOT EXISTS (SELECT FROM #{table} t WHERE t.id::text = r.row ->> '#{column}')",
         [uuid(move.id)]
       )
+  end
+
+  # Calls in are told apart by the carrier's address. None once it is here: the rows are its own.
+  defp trunk_addresses(move) do
+    """
+    SELECT a.row ->> 'host' FROM move_rows a JOIN move_rows t
+      ON t.move_id = a.move_id AND t.table_name = 'trunks' AND t.row ->> 'id' = a.row ->> 'trunk_id' AND t.row ->> 'auth_mode' = 'ip'
+    WHERE a.move_id = $1 AND a.table_name = 'trunk_addresses' AND a.row ->> 'host' IS NOT NULL
+    """
+    |> query!([uuid(move.id)])
+    |> List.flatten()
   end
 
   # Its number rule's; nil: the platform's, which is the same in every cell.

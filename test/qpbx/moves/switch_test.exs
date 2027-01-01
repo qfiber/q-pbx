@@ -5,7 +5,7 @@ defmodule QPBX.Moves.SwitchTest do
   alias QPBX.{Core, Directory, DirectoryNginx, Fixtures, FullCompany, OldCell, Telephony}
   alias QPBX.Core.{Reservations, Scope}
   alias QPBX.Directory.{Cell, Entry}
-  alias QPBX.Moves.{Check, Follow, Move, Prepare, Switch}
+  alias QPBX.Moves.{Arrival, Check, Follow, Move, Prepare, Switch}
 
   @moduletag :capture_log
   @actor {:system, "test"}
@@ -250,10 +250,69 @@ defmodule QPBX.Moves.SwitchTest do
     back(again, state: "moved", moved_at: now(), arrived_at: now())
     assert says(here, id, %{}) == nil
 
-    # And on: the cell it goes to has a copy yet, which goes first.
+    # Not on to a third cell while the one before has a copy.
+    {:ok, third, _} =
+      Directory.invite_cell(%{name: "third", address: "https://third.example.test"}, @actor)
+
+    third |> Ecto.Changeset.change(joined_at: now(), fingerprint: "ef") |> Repo.update!()
     Repo.update_all(from(e in Entry, where: e.organization_id == ^org), set: [cell_id: here.id])
-    {:ok, _} = Directory.start_move(org, "there", @actor)
+    assert {:error, :old_copy} = Directory.start_move(org, "third", @actor)
+
+    # Back: the cell it goes to has that copy, which goes first.
+    {:ok, %{id: back}} = Directory.start_move(org, "there", @actor)
     assert %{remove_asked: true} = row(again)
+    back(again, removed_at: now())
+    {:ok, _} = Directory.cancel_move(back, @actor)
+
+    # Gone on, the cell it was in first still hears of it until it is back there.
+    {:ok, %{id: on}} = Directory.start_move(org, "third", @actor)
+    back(on, state: "moved", moved_at: now(), arrived_at: now())
+    assert %{state: "moved"} = says(there, again, %{})
+  end
+
+  test "a new cell that lost the company again keeps the old one's copy; one without its old cell is left alone",
+       %{here: here, there: there} = c do
+    id = moving(c)
+    says(there, id, prepared(%{"ready" => 1}))
+    says(here, id, %{"trunks" => [], "ready" => 1})
+    :ok = Directory.move_over(there, id, 1)
+    there |> Ecto.Changeset.change(last_seen_at: now()) |> Repo.update!()
+    says(there, id, prepared(%{"arrived" => true}))
+    assert {:ok, _} = Directory.remove_move_copy(id, @actor)
+    assert %{remove: true} = says(here, id, %{})
+    says(there, id, prepared(%{"arrived" => false}))
+    assert %{arrived_at: nil} = row(id)
+    assert %{remove: false} = says(here, id, %{})
+
+    # The old cell is removed: what it still sends is asked for no more, once the company is there.
+    here |> Ecto.Changeset.change(removed_at: now()) |> Repo.update!()
+    assert %{role: "in"} = says(there, id, prepared(%{"arrived" => false}))
+    says(there, id, prepared(%{"arrived" => true}))
+    assert says(there, id, prepared(%{"arrived" => true})) == nil
+  end
+
+  test "names that are not the company's own in the old cell do not go along",
+       %{here: here, there: there} = c do
+    id = moving(c)
+    org = row(id).organization_id
+    other = named(there)
+    says(there, id, prepared(%{"ready" => 1}))
+    says(here, id, %{"trunks" => [], "ready" => 1})
+
+    digests = fn org ->
+      for e <- Repo.all(from e in Entry, where: e.organization_id == ^org),
+          do: Core.name_digest(e)
+    end
+
+    assert {:error, :refused} =
+             Directory.move_over(there, id, 1, digests.(org) ++ digests.(other))
+
+    assert %{state: "preparing", problem: "its names" <> _} = row(id)
+    assert cell_of(org) == [here.id]
+    {:ok, _} = Directory.switch_move(id, %{}, @actor)
+    says(there, id, prepared(%{"ready" => 2}))
+    says(here, id, %{"trunks" => [], "ready" => 2})
+    assert :ok = Directory.move_over(there, id, 2, digests.(org))
   end
 
   describe "the old cell" do
@@ -331,6 +390,10 @@ defmodule QPBX.Moves.SwitchTest do
       assert :ok = Directory.move_over(c.there, c.id, 1)
       :ok = Follow.look()
       assert %{moved_to: "there"} = gone = Core.get_tenant!(c.tenant.id)
+      # Its people hear from the new cell, and a passkey signs them in there.
+      alert = %{kind: "test", key: "x", title: "x", message: "x", tenant_id: c.tenant.id}
+      assert {:ok, nil} = QPBX.Notify.raise_alert(alert)
+      refute Core.Passkeys.origin_ok?("https://" <> c.tenant.sip_domain, c.tenant.sip_domain)
       assert Core.suspended?(gone)
       assert Reservations.all() |> Enum.filter(&(&1.organization == c.tenant.id)) == []
 
@@ -455,6 +518,14 @@ defmodule QPBX.Moves.SwitchTest do
 
         assert {t.name, left.rows} == {t.name, [[0]]}
       end
+
+      # Cut off before its last file, it is not removed yet.
+      {:ok, key} = QPBX.Storage.put("recordings", "left")
+      :ok = Arrival.note_removal(Repo.get!(Move, move), [key])
+      assert %{removed: false} = Check.left(Repo.get!(Move, move))
+      :ok = Switch.leave([Repo.get!(Move, move)])
+      wait_until(fn -> QPBX.Storage.get(key) == {:error, :enoent} end)
+      wait_until(fn -> Check.left(Repo.get!(Move, move)).removed end)
 
       # No number is left over for others here, and what was done stays in the log.
       assert Repo.aggregate(from(d in Core.Did, where: is_nil(d.tenant_id)), :count) == 0
@@ -625,7 +696,7 @@ defmodule QPBX.Moves.SwitchTest do
       assert Repo.query!("SELECT count(*) FROM move_files").rows == [[0]]
       assert Prepare.step(look()) == :ok
       :ok = Follow.take([])
-      :ok = QPBX.Moves.Arrival.drop(Repo.one!(Move))
+      :ok = Arrival.drop(Repo.one!(Move))
       assert Repo.all(Move) == []
       for {key, plain} <- c.copy.files, do: assert(QPBX.Storage.get(key) == {:ok, plain})
     end
@@ -689,6 +760,69 @@ defmodule QPBX.Moves.SwitchTest do
       assert_received {:asked, "late", %{"since" => "2027-01-01T10:00:00Z"}}
     end
 
+    test "has a message that was still being stored, and lets the old cell go once it is deleted here",
+         c do
+      [%{"row" => message}] = c.copy.rows["voicemails"]
+      assert :ok = enter(held(c), c)
+      move = look()
+      assert length(Core.tenant_name_digests(c.tenant.id)) >= 5
+
+      line = fn changes ->
+        row = message |> Jason.decode!() |> Map.merge(changes)
+        [[text]] = Repo.query!("SELECT $1::text::jsonb::text", [Jason.encode!(row)]).rows
+        %{"row" => text, "secrets" => %{}}
+      end
+
+      new = %{
+        "id" => Ecto.UUID.generate(),
+        "file_key" => "voicemail/2027/01/" <> Ecto.UUID.generate()
+      }
+
+      # Its mailbox is not here any more.
+      orphan =
+        %{new | "id" => Ecto.UUID.generate()} |> Map.put("mailbox_id", Ecto.UUID.generate())
+
+      Agent.update(c.agent, fn s ->
+        s
+        |> Map.put(:late, %{"voicemails" => [line.(new), line.(orphan)]})
+        |> put_in([:files, new["file_key"]], "hello")
+      end)
+
+      count = fn ->
+        Repo.query!("SELECT count(*) FROM voicemails WHERE tenant_id = $1", [
+          Ecto.UUID.dump!(c.tenant.id)
+        ]).rows
+      end
+
+      assert :ok = Prepare.step(move)
+      assert count.() == [[2]]
+      assert QPBX.Storage.get(new["file_key"]) == {:ok, "hello"}
+
+      OldCell.leave(c.tenant, %{files: %{}})
+      Repo.update_all(Move, set: [late_until: nil])
+      assert :ok = Prepare.step(Repo.reload!(move))
+      assert %{late_until: %DateTime{}, error: nil} = Repo.reload!(move)
+      assert count.() == [[0]]
+    end
+
+    test "does not fetch it again while its old copy here is being removed", c do
+      move = look()
+
+      old =
+        Repo.insert!(%Move{
+          id: Ecto.UUID.generate(),
+          organization_id: c.tenant.id,
+          role: "gone",
+          peer: "there"
+        })
+
+      {:ok, key} = QPBX.Storage.put("recordings", "old")
+      :ok = Arrival.note_removal(old, [key])
+      assert {:error, "its old copy" <> _} = Prepare.step(move)
+      assert :ok = Arrival.drop(old)
+      assert :ok = Prepare.step(move)
+    end
+
     test "says how its address, certificate and phones are", c do
       dir = Path.join(System.tmp_dir!(), "certs#{System.unique_integer([:positive])}")
       before = Application.get_env(:qpbx, QPBX.Web.Health, [])
@@ -715,7 +849,7 @@ defmodule QPBX.Moves.SwitchTest do
       File.write!(Path.join([dir, domain, "fullchain.pem"]), "x")
       assert %{certificate: "issued", stands: stands} = Check.coming(move)
       refute "certificate" in stands
-      refute is_map_key(Check.coming(%{move | state: "moving"}), :dns)
+      refute is_map_key(Check.coming(move, false), :dns)
 
       assert :ok = enter(held(c), c)
       assert %{phones: %{online: 0, away: [_ | _]}} = Check.coming(look())

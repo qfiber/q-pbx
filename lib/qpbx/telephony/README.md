@@ -276,7 +276,7 @@ waiting in an IVR or a queue, or one transferred later, is not handled any more 
 hand-over of live calls; when a cell's leader must change during busy hours). Ring groups'
 round-robin turns start over on the new leader.
 
-**Moving a company** (`AtWork`, for `QPBX.Moves`): `at_work(tenant_id)`, how many of its calls and faxes go on, emergency calls aside; `end_calls/1`; `remove_moved_tenant/1` removes the old cell's copy, files included; `take_up_faxes/1` queues in the new cell
+**Moving a company** (`AtWork`, for `QPBX.Moves`): `at_work(tenant_id)`, how many of its calls and faxes go on, emergency calls aside; `end_calls/1`; `remove_moved_tenant/1` removes the old cell's copy, files included, and `tenant_files/1` names them; `take_up_faxes/1` queues in the new cell
 what is still to be sent. Reach calls, wake-ups and callbacks of a paused company are not placed, its faxes wait (`Core.moving_tenants/0`).
 
 **Public API:** `dialplan_xml/1`, `connected?/0`, `active_calls/0`, `curl_password/0`;

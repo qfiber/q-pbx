@@ -615,6 +615,7 @@ defmodule QPBX.Core do
 
   alias QPBX.Core.Addresses
   defdelegate address_owner(host), to: Addresses, as: :owner
+  defdelegate free_address?(host, tenant_id), to: Addresses, as: :free_for?
   defdelegate custom_domain?(host), to: Addresses, as: :custom?
   defdelegate default_host(account), to: Addresses
   defdelegate certificate_domains(), to: Addresses, as: :all
@@ -695,6 +696,11 @@ defmodule QPBX.Core do
 
   @doc "In the old cell, once it is gone: its rows. `QPBX.Telephony.remove_moved_tenant/1` takes its files too."
   defdelegate remove_moved_tenant(tenant), to: QPBX.Core.Moving, as: :remove
+
+  @doc "In the new cell, in the transaction that wrote it: whether its addresses and trunks are as this cell would take them; its names as the directory compares them."
+  defdelegate check_arrival(id), to: QPBX.Core.ArrivalCheck, as: :run
+  defdelegate tenant_name_digests(id), to: QPBX.Core.Reservations, as: :digests
+  defdelegate name_digest(name), to: QPBX.Core.Reservations, as: :digest
 
   @doc "In the new cell: in the transaction that wrote it, and after the commit."
   defdelegate tenant_arrived(id), to: QPBX.Core.Moving, as: :arrived
@@ -1221,6 +1227,7 @@ defmodule QPBX.Core do
   defdelegate list_trunks(scope), to: Trunks, as: :list
   defdelegate trunk_choices(scope), to: Trunks, as: :choices
   defdelegate registration_trunks(), to: Trunks
+  defdelegate trunk_address_taken?(hosts), to: Trunks, as: :address_taken?
   defdelegate get_trunk!(scope, id), to: Trunks, as: :get!
 
   defdelegate change_trunk(trunk \\ %QPBX.Core.Trunk{addresses: []}, attrs \\ %{}),

@@ -95,9 +95,12 @@ defmodule QPBX.Moves.Prepare do
   end
 
   defp not_here(move) do
-    if Core.get_tenant(move.organization_id),
-      do: {:error, "this company is in this cell"},
-      else: :ok
+    cond do
+      Core.get_tenant(move.organization_id) -> {:error, "this company is in this cell"}
+      # The same files: they would be removed again.
+      Arrival.files_left?(move, :others) -> {:error, "its old copy here is still being removed"}
+      true -> :ok
+    end
   end
 
   defp rows(move) do

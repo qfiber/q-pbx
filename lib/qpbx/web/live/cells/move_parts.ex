@@ -95,6 +95,12 @@ defmodule QPBX.Web.Cells.MoveParts do
   defp stands("emergency"),
     do: gettext("The new cell has no route for emergency calls in its country.")
 
+  defp stands("trunk_address"),
+    do:
+      gettext(
+        "An IP trunk in the new cell already has the address of one of its carriers. Each address can belong to one trunk only."
+      )
+
   defp stands("certificate"),
     do:
       gettext(
