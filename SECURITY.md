@@ -12,8 +12,7 @@ and credit you in the advisory unless you prefer otherwise.
 
 ## Supported versions
 
-Fixes go into the latest release. Q-PBX is not yet at 1.0; until then only the newest
-pre-release is supported.
+Fixes go into the latest release, and only that one is supported: `sudo qpbx upgrade` installs it.
 
 ## Components we ship from others
 

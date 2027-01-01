@@ -1,9 +1,8 @@
 # Installing Q-PBX on Debian 13
 
-> **Beta.** Q-PBX runs real phone service in production, and its features for version 1.0 are in.
-> It is still being hardened: an upgrade can still break something, and some hardware (fax
-> through an ATA, registration-based carriers) is still being tested. Keep backups, and report
-> what you find.
+> Q-PBX runs real phone service in production. Keep backups, and try your phones and your carrier
+> before you move an organization to it: registration trunks were tested with simulated carriers, and
+> fax through an ATA with one fax machine. Report what you find.
 
 This guide installs one Q-PBX server: Kamailio, FreeSWITCH, PostgreSQL, nginx and the Q-PBX app.
 Everything runs natively under systemd; there is no Docker on the server.
@@ -134,7 +133,7 @@ To repair an installed server, run the installer with the version it has (`sudo 
 it), when there are no calls:
 
 ```sh
-curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.19
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v1.0.0
 ```
 
 It puts back what is missing or changed and leaves the rest. Without `--version` it installs the
@@ -339,7 +338,7 @@ On the server:
 
 ```sh
 sudo qpbx status     # the version, the last upgrade and its result, the newest release
-sudo qpbx upgrade    # to the newest release (--version v0.2.0 for a given one)
+sudo qpbx upgrade    # to the newest release (--version v1.0.0 for a given one)
 ```
 
 Before it starts, `qpbx upgrade` checks the disk space, that the database, FreeSWITCH and
@@ -359,7 +358,7 @@ wrong address and puts the old version back. Run the installer again instead, on
 is active (it keeps your answers but has no automatic rollback, so check your backups first):
 `curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash`.
 
-Beta: an update can still break things. Keep backups.
+Keep backups: a rollback undoes an upgrade, not a lost disk.
 
 ## More than one server
 

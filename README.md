@@ -25,9 +25,9 @@ and easy to run, on a small server that doesn't cost much.
 FreeSWITCH carries the media and fax, Kamailio sits at the SIP edge, and an Elixir/Phoenix
 control plane with PostgreSQL drives both. You run it on your own Debian 13 server.
 
-> [!WARNING]
-> **Beta.** Runs real phone service in production, and the features for version 1.0 are in. It is
-> still being hardened: keep backups, and expect an upgrade to break something now and then.
+> [!NOTE]
+> **Version 1.0.** Runs real phone service in production. Keep backups, and try your phones and your
+> carrier before you move an organization to it.
 
 ## Screenshots
 
@@ -138,10 +138,10 @@ and rolls itself back if a health check fails.
   organizations, as CSV or through the API, for your accounting system
 - Portal in English and Arabic (right-to-left)
 
-## Coming after 1.0
+## Coming next
 
-More phones checked on real hardware, a flow builder and CRM links, moving
-organizations between cells, upgrading a cell one server at a time, and ARM servers.
+More phones checked on real hardware, a flow builder and CRM links,
+upgrading a cell one server at a time, and ARM servers.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License

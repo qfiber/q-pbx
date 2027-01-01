@@ -22,8 +22,8 @@ Nothing: Q-PBX is free software under the GNU AGPL v3, with no charge per user o
 
 ## Is it ready?
 
-Q-PBX is in beta. It runs real phone service in production, and an update can still break something. Keep
-backups, and try it on a test server before you move a company to it.
+Yes. Version 1.0 was released in January 2027, and Q-PBX runs real phone service in production. Keep backups,
+and try it with your phones and your carrier on a test server before you move a company to it.
 
 ## Next
 
