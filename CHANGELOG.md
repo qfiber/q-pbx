@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.18] - 2027-01-01
+
 ### Added
 
 - Registration trunks can have a login name other than the user, and a SIP domain other than the carrier's address, in the portal and `/v1/trunks`.

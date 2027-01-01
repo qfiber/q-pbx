@@ -2588,6 +2588,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.15 (2026-12-31): the platform admin's Usage page.
   - v0.2.0-beta.16 (2026-12-31): phones can renew their busy lamps and voicemail light.
   - v0.2.0-beta.17 (2027-01-01): an Opus app reaches phones without Opus (#113).
+  - v0.2.0-beta.18 (2027-01-01): registration trunks with a login name and SIP domain of their own (#116); an update restarts the app on a directory.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
