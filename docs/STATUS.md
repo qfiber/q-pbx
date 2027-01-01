@@ -2716,6 +2716,8 @@ Kamailio gets its real config.
 - 2027-01-01: #113: a phone called by another is offered the caller's codec first and then all of ours (`media_mix_inbound_outbound_codecs`), so an Opus app reaches phones without
   Opus; a call's page speaks of the next trunk only when another trunk took the call. Lab: the failed call reproduced, then `lab/done-when/phase2-calls.py`
   37/37 with the fix, the audio converted between Opus and PCMU. Not tried with the Yealink itself, nor ring groups, queues and paging, which dial phones the same way.
+- 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
+  role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
 
 ## Next
 

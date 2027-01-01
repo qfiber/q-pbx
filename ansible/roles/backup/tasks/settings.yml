@@ -3,8 +3,7 @@
 # after it brings the secrets file back).
 - name: Secrets (the pgBackRest cipher)
   ansible.builtin.include_role:
-    name: qpbx_app
-    tasks_from: secrets
+    name: secrets
   when: not qpbx_backup_before_restore | default(false)
 
 - name: The settings

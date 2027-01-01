@@ -44,8 +44,7 @@
 
 - name: Secrets
   ansible.builtin.import_role:
-    name: qpbx_app
-    tasks_from: secrets
+    name: secrets
 
 - name: Config
   ansible.builtin.template:

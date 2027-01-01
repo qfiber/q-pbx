@@ -3,8 +3,7 @@
 
 - name: Database password
   ansible.builtin.include_role:
-    name: qpbx_app
-    tasks_from: secrets
+    name: secrets
 
 # Under Patroni it writes postgresql.conf and listens on the cell's address too.
 - name: Listen on localhost only
