@@ -144,6 +144,18 @@ defmodule QPBX.BillingTest do
     assert %{suspended: true, seconds: %{"local" => 7}} = day(t, ~D[2027-05-11])
   end
 
+  test "a company that moved to another cell is not counted here from then on, its last calls are" do
+    t = tenant_fixture(%{timezone: "Etc/UTC"})
+    :ok = Day.record(~U[2027-05-10 22:07:00Z])
+    talked(t, "local", 90, ~U[2027-05-10 23:30:00Z])
+    :ok = Core.hold_tenant(t.id)
+    :ok = Core.tenant_gone(t.id, "b", "https://b.test")
+    :ok = Day.record(~U[2027-05-11 00:07:00Z])
+
+    assert %{suspended: false, seconds: %{"local" => 90}} = day(t, ~D[2027-05-10])
+    assert day(t, ~D[2027-05-11]) == nil
+  end
+
   test "a suspended reseller's company is recorded as suspended, with its reseller" do
     plan = plan_fixture()
     {r, _} = reseller_admin_fixture(%{plan_ids: [plan.id]})

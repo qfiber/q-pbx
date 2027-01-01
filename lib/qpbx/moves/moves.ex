@@ -7,6 +7,7 @@ defmodule QPBX.Moves do
   """
   use Boundary,
     deps: [
+      QPBX.Billing,
       QPBX.Core,
       QPBX.Directory,
       QPBX.Edge,

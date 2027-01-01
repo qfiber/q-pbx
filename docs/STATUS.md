@@ -2728,6 +2728,9 @@ Kamailio gets its real config.
   nginx kept the other cell's certificate back from the question for late records, and the old copy could go before they were fetched. Next: M-5 (pages in English and Arabic, billing of the month, the guide).
 - 2027-01-01: an update restarts the app on a server that is only a directory. It installed the package and left the old app running: the Kamailio and FreeSWITCH roles imported the app
   role for its secrets, and its handler `Restart qpbx` came along with their `when`. The secrets are a role of their own (`secrets`), without handlers. Lab: a directory with a new package, its app restarted.
+- 2027-01-01: moving a company between cells (#10), M-5, first part: the month's statement of a company that moved. The directory takes its days from every cell it was in, the day of the
+  switch from the new one, also when a cell had given its month whole (they were refused before, and not billed); the old cell stops counting it once it is gone; its discount goes along.
+  Tests only. Next: the pages, a paused company shown as moving, the guide.
 
 ## Next
 

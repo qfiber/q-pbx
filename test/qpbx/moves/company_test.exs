@@ -69,7 +69,7 @@ defmodule QPBX.Moves.CompanyTest do
           do: "#{name}.#{column}"
 
     assert Enum.sort(empty) ==
-             ~w(api_keys.reseller_id dids.alias_of_id dids.reseller_id passkeys.platform_admin_id passkeys.reseller_admin_id)
+             ~w(api_keys.reseller_id billing_discounts.reseller_id dids.alias_of_id dids.reseller_id passkeys.platform_admin_id passkeys.reseller_admin_id)
 
     sealed = column("trunks", "password", tenant.id)
     OldCell.leave(tenant, copy)

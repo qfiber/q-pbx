@@ -3,13 +3,14 @@ defmodule QPBX.Directory.BillingDays do
   The directory asks its cells for their companies' days and keeps them for the statements (`docs/BILLING.md`, Over several
   cells): every hour (`Collect`), one cell after the other, what each has not given yet. A cell bills its own companies
   only: one whose days came from another cell, or that the index has in another, one of a reseller that may not be in it,
-  or on a plan the directory does not have is left out, and the month waits until that is settled. Those on plans or under
+  or on a plan the directory does not have is left out, and the month waits until that is settled. One that moved (`Moves`)
+  is billed from each of its cells, the day of the switch from the new one. Those on plans or under
   resellers of its own it names: it bills them itself for the whole month.
   """
   require Logger
   import Ecto.Query
   alias QPBX.{Billing, Directory, Repo}
-  alias QPBX.Directory.{Cell, Entry, Questions, Resellers}
+  alias QPBX.Directory.{Cell, Entry, Moves, Questions, Resellers}
 
   # Named when they are left out; the others are counted.
   @named 5
@@ -79,7 +80,7 @@ defmodule QPBX.Directory.BillingDays do
            while_joined(cell, fn ->
              Billing.cell_billed_since(cell, answer.since, today)
              Billing.approved_in_cell(cell.id, answer.approved)
-             Billing.cell_discounts(cell.id, answer.discounts)
+             Billing.cell_discounts(cell.id, answer.discounts, Moves.through(cell.id))
            end),
          do: months(cell, today, [], deadline)
   end
@@ -98,9 +99,22 @@ defmodule QPBX.Directory.BillingDays do
   defp days(cell, month, from, to, refused) do
     with {:ok, %{through: through} = answer} <- ask(cell, from, to),
          :gt <- Date.compare(through, Date.add(from, -1)) do
-      {days, refused} = sort_out(cell, month, answer.days, refused)
+      moved = answer.days |> Enum.map(& &1.tenant_id) |> Enum.uniq() |> Moves.moved()
+      {days, refused} = sort_out(cell, month, answer.days, refused, moved)
       whole? = not Date.before?(through, to)
-      taken = %{days: days, own: answer.own, refused: text(refused), whole?: whole?}
+
+      {days, yielding} =
+        Enum.split_with(days, &(in_cell(moved[&1.tenant_id], &1.day) in [nil, cell.id]))
+
+      taken = %{
+        days: days,
+        yielding: yielding,
+        moved: Map.keys(moved),
+        own: answer.own,
+        refused: text(refused),
+        whole?: whole?
+      }
+
       kept = while_joined(cell, fn -> take(cell, month, {from, through}, taken, answer) end)
 
       if kept == :ok and not whole?,
@@ -122,13 +136,26 @@ defmodule QPBX.Directory.BillingDays do
     Questions.ask_cell(cell, "days", Map.merge(range, more))
   end
 
+  # The cell a company that moved was in at the end of that day: both have the day of the switch, the new one with its calls
+  # before it too. The day may end 12 hours after it does in UTC.
+  # shortcut: moved twice within two days, the day between may be billed without its last calls; ask the cells for the time zone if that happens.
+  defp in_cell(nil, _day), do: nil
+
+  defp in_cell([{_, first, _} | _] = moves, day) do
+    ended = DateTime.new!(Date.add(day, 1), ~T[12:00:00])
+
+    Enum.reduce(moves, first, fn {at, _, to}, cell ->
+      if DateTime.before?(at, ended), do: to, else: cell
+    end)
+  end
+
   ## Which of them it may bill
 
-  defp sort_out(cell, month, days, refused) do
+  defp sort_out(cell, month, days, refused, moved) do
     ids = days |> Enum.map(& &1.tenant_id) |> Enum.uniq()
     plans = MapSet.new(Billing.billable_plans())
     resellers = Resellers.noted(cell, month)
-    elsewhere = elsewhere(cell, ids)
+    elsewhere = elsewhere(cell, ids, moved)
 
     Enum.reduce(days, {[], refused}, fn day, {kept, refused} ->
       reason =
@@ -162,7 +189,7 @@ defmodule QPBX.Directory.BillingDays do
   # Once its days came from one cell it is that cell's, for as long as the directory knows that cell. Before that the
   # index decides, where a cell may claim any company: one that two claim is nobody's here. One that is in no index was
   # deleted meanwhile.
-  defp elsewhere(%Cell{id: cell_id}, ids) do
+  defp elsewhere(%Cell{id: cell_id}, ids, moved) do
     known = MapSet.new([nil | Repo.all(from c in Cell, select: c.id)])
 
     given =
@@ -180,9 +207,10 @@ defmodule QPBX.Directory.BillingDays do
       |> MapSet.new()
 
     Enum.filter(ids, fn id ->
-      case given[id] do
-        none when none in [nil, []] -> id in claimed
-        cells -> cells != [cell_id]
+      case {moved[id], given[id]} do
+        {[_ | _] = moves, _} -> not Enum.any?(moves, fn {_, a, b} -> cell_id in [a, b] end)
+        {nil, none} when none in [nil, []] -> id in claimed
+        {nil, cells} -> cells != [cell_id]
       end
     end)
     |> MapSet.new()

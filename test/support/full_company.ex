@@ -15,6 +15,7 @@ defmodule QPBX.FullCompany do
   @fixed %{
     "passkeys" => %{"platform_admin_id" => nil, "reseller_admin_id" => nil},
     "api_keys" => %{"reseller_id" => nil},
+    "billing_discounts" => %{"reseller_id" => nil},
     "firewall_entries" => %{"level" => "tenant"}
   }
 

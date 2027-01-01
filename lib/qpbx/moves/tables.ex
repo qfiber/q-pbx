@@ -86,13 +86,13 @@ defmodule QPBX.Moves.Tables do
     {"fax_mail_seen", []},
     {"sip_messages", []},
     {"provisioning_logs", []},
+    {"billing_discounts", []},
     {"audit_logs", numbered: ~w(id)}
   ]
 
   @left_out %{
     "user_sessions" => "people sign in again in the new cell",
     "billing_days" => "the directory has the days a cell counted",
-    "billing_discounts" => "goes with the company's bill (M-5)",
     "billing_cell_discounts" => "the directory's",
     "billing_statements" => "the directory's; those of a cell stay with who made them"
   }

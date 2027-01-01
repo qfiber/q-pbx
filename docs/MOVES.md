@@ -68,8 +68,8 @@ switch on. A phone that is between the two has no service at all until it regist
 
 ## Billing
 
-The days counted in cell A stay counted, cell B counts from the switch. The directory makes one statement for the month as if nothing had
-moved. The minutes used of the plan's month go along, so a move does not start the allowance again.
+The days counted in cell A stay counted, cell B counts from the day of the switch, whose earlier calls came along. The directory makes one statement for the month as if nothing had
+moved, whichever cell it asks first. A company's own discount goes along. The minutes used of the plan's month go along, so a move does not start the allowance again.
 
 ## Not built
 

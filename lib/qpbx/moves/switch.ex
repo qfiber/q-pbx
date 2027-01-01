@@ -8,7 +8,7 @@ defmodule QPBX.Moves.Switch do
   """
   require Logger
   import Ecto.Query
-  alias QPBX.{Core, Directory, Integrations, Provisioning, Telephony}
+  alias QPBX.{Billing, Core, Directory, Integrations, Provisioning, Telephony}
   alias QPBX.Moves.{Arrival, Check, Late, Move, Prepare}
   alias QPBX.Repo
 
@@ -59,6 +59,8 @@ defmodule QPBX.Moves.Switch do
 
   defp removal(tenant) do
     fn ->
+      :ok = Billing.record_days()
+
       with {:error, why} <- Telephony.remove_moved_tenant(tenant),
            do: Logger.error("move: the copy of #{tenant.id} is not removed: #{inspect(why)}")
     end
@@ -141,7 +143,11 @@ defmodule QPBX.Moves.Switch do
         timeout: :infinity
       )
 
-    with {:ok, :ok} <- result, do: Core.announce_arrival(id)
+    with {:ok, :ok} <- result do
+      # The day of the switch is billed by this cell, also when it ends before the next hour.
+      in_background({:days, id}, &Billing.record_days/0)
+      Core.announce_arrival(id)
+    end
   end
 
   defp words({:no_trunk, _}), do: "it uses a trunk of the old cell for which none is chosen"

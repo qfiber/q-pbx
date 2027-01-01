@@ -134,6 +134,37 @@ defmodule QPBX.Directory.Moves do
           preload: [:from_cell, :to_cell]
       )
 
+  @doc "Those of these companies that moved, each with its moves, the first one first: when, and from which cell to which."
+  @spec moved([String.t()]) :: %{String.t() => [{DateTime.t(), String.t(), String.t()}]}
+  def moved(organization_ids) do
+    Repo.all(
+      from m in Move,
+        where: m.state == "moved" and m.organization_id in ^organization_ids,
+        order_by: [m.moved_at, m.inserted_at],
+        select: {m.organization_id, {m.moved_at, m.from_cell_id, m.to_cell_id}}
+    )
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  @doc "The companies that came into this cell or left it: the cell each is in now, and the others it was in."
+  @spec through(String.t()) :: %{String.t() => {String.t(), [String.t()]}}
+  def through(cell_id) do
+    Repo.all(
+      from m in Move,
+        where: m.state == "moved" and (m.from_cell_id == ^cell_id or m.to_cell_id == ^cell_id),
+        distinct: true,
+        select: m.organization_id
+    )
+    |> moved()
+    |> Map.new(fn {id, moves} ->
+      {_, _, now} = List.last(moves)
+
+      {id,
+       {now,
+        moves |> Enum.flat_map(&[elem(&1, 1), elem(&1, 2)]) |> Enum.uniq() |> List.delete(now)}}
+    end)
+  end
+
   @doc """
   Keeps what a cell says of its moves, and answers with all it takes part in: those switched too, for the new cell until the old
   one removed its copy, and for the old one for good (restored from a backup, it has the company again), unless the company moved on.
