@@ -108,16 +108,14 @@ defmodule QPBX.Telephony.RecordingSearchTest do
     b: b,
     c: c
   } do
-    old =
-      QPBX.Repo.update_all(
-        from(r in QPBX.Telephony.Recording, where: r.id in ^[a.id, b.id]),
-        set: [
-          started_at:
-            DateTime.add(DateTime.utc_now(), -40 * 86_400, :second) |> DateTime.truncate(:second)
-        ]
-      )
+    made = fn ids, days_ago ->
+      at = DateTime.utc_now(:second) |> DateTime.add(-days_ago, :day)
+      of = from(r in QPBX.Telephony.Recording, where: r.id in ^ids)
+      QPBX.Repo.update_all(of, set: [started_at: at])
+    end
 
-    assert {2, _} = old
+    assert {2, _} = made.([a.id, b.id], 40)
+    assert {1, _} = made.([c.id], 1)
     # 90 days in force: nothing to remove.
     assert Recordings.prune() == 0
     {:ok, _} = Core.set_recording_retention(s, %{"days" => 30}, @actor)
