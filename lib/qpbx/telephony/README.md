@@ -126,9 +126,9 @@ through `qpbx6`, every other one through `qpbx`, offers SRTP to the TLS ones
 listen on the media server's cell address and take SIP from the cell's edges only.
 Every device leg sets `sip_invite_domain` to the tenant's SIP domain: the phone sees the caller
 as `sip:<number>@<domain>`, not FreeSWITCH's loopback address. A carrier leg sets it to the
-registrar's host for a registration trunk (the domain it registers in), else to the service
+domain a registration trunk registers in (`Trunk.domain/1`: its own, or its first address), else to the service
 address in the trunk's family (`QPBX.Telephony.Service`'s `ips`, from `QPBX_SERVICE_IPS`; none
-set: FreeSWITCH's own). A registration trunk with `from_account` gets the account as From (`sip_invite_from_uri`)
+set: FreeSWITCH's own). A registration trunk with `from_account` gets the account at that domain as From (`sip_invite_from_uri`)
 and the number in P-Asserted-Identity; one with `srtp`, `rtp_secure_media=mandatory`. A carrier's leg (`Router.Helpers.carrier_leg/3`) names the carrier in
 the request line and To (its first address with the port when not 5060, or a registration
 trunk's registrar) and reaches Kamailio through `sip_route_uri`; Kamailio picks the address and

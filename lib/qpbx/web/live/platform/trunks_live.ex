@@ -172,6 +172,18 @@ defmodule QPBX.Web.Platform.TrunksLive do
                 dir="ltr"
                 autocomplete="new-password"
               />
+              <.input
+                :if={@form[:auth_mode].value == "registration"}
+                field={@form[:auth_username]}
+                label={gettext("Login name, if it is not the registration user")}
+                dir="ltr"
+              />
+              <.input
+                :if={@form[:auth_mode].value == "registration"}
+                field={@form[:domain]}
+                label={gettext("SIP domain, if it is not the first address")}
+                dir="ltr"
+              />
             </div>
             <.input
               :if={@form[:auth_mode].value == "registration"}

@@ -180,6 +180,31 @@ defmodule QPBX.EdgeTest do
     refute_received {:rpc, "uac.reg_add", _}
     refute_received {:rpc, "uac.reg_remove", _}
 
+    assert %{"r_domain" => "sip.carrier.example", "auth_username" => user, "r_username" => user} =
+             current
+
+    # A login and a domain of their own (#116), pushed as they change.
+    {:ok, _} =
+      Core.update_trunk(
+        p,
+        Core.get_trunk!(p, trunk.id),
+        %{auth_username: "+1555@ims.example", domain: " ims.example "},
+        @actor
+      )
+
+    assert %{
+             "r_username" => ^user,
+             "auth_username" => "+1555@ims.example",
+             "r_domain" => "ims.example",
+             "auth_proxy" => ^proxy
+           } = Registrations.record(Core.registration_trunks() |> hd())
+
+    assert :ok = Registrations.sync()
+    assert_received {:rpc, "uac.reg_add", _}
+
+    for bad <- [%{auth_username: ~s(a"b)}, %{auth_username: "a b"}, %{domain: "no domain"}],
+        do: assert({:error, _} = Core.update_trunk(p, Core.get_trunk!(p, trunk.id), bad, @actor))
+
     # A changed password is pushed again.
     kamailio([%{current | "auth_password" => "old"}])
     assert :ok = Registrations.sync()

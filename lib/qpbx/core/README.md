@@ -329,6 +329,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   as IPv4) cannot share it; `Trunk.ipv6?/1` (its addresses are IPv6) makes it an IPv6 carrier,
   called over FreeSWITCH's IPv6 profile and registered from the service IPv6 address.
   `from_account` (registration): the account in From, the caller ID in P-Asserted-Identity;
+  `auth_username` and `domain` (registration, #116): the login when it is not `username`, and the account's SIP domain when it is not the
+  first address (`Trunk.domain/1`);
   `srtp`: calls to the carrier require SRTP, refused unless every address is TLS.
   `emergency_location` (#61): how its emergency calls carry the caller's location, `none`
   (the default), `with_call` (a PIDF-LO by value, NG911 and NG112) or `by_number` (the carrier

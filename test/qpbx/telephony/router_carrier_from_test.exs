@@ -59,6 +59,14 @@ defmodule QPBX.Telephony.RouterCarrierFromTest do
     assert Helpers.carrier_leg(vars.(v6), v6, "15551234567") =~
              "sip_invite_from_uri=<sip:100000_my%20office@[2001:db8::50]>"
 
+    # Its account is a number at a domain that is not the address called (#116).
+    ims = %{trunk | username: "+15550100116", domain: "ims.example"}
+    dial = Helpers.carrier_leg(vars.(ims), ims, "15551234567")
+    assert dial =~ "sip_invite_from_uri=<sip:+15550100116@ims.example>"
+    assert dial =~ "sip_h_P-Asserted-Identity=<sip:+15550001111@ims.example>"
+    assert dial =~ "sip_invite_domain=ims.example"
+    assert dial =~ "/15551234567@sip.carrier.example"
+
     plain = Helpers.carrier_leg(vars.(%{trunk | from_account: false, srtp: false}), trunk, "1")
     refute plain =~ ~r/sip_invite_from_uri|P-Asserted|rtp_secure_media/
     # An IP trunk has no account to name.

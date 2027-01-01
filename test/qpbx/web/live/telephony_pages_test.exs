@@ -523,6 +523,8 @@ defmodule QPBX.Web.TelephonyPagesTest do
           name: "Partner",
           auth_mode: "registration",
           username: "acct",
+          auth_username: "acct@partner.example",
+          domain: "partner.example",
           password: "carrier-secret",
           emergency_location: "with_call",
           from_account: true,
@@ -540,6 +542,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert Enum.map(trunk.addresses, & &1.host) == ["192.0.2.71", "sip.partner.example"]
       assert trunk.emergency_location == "with_call"
       assert trunk.from_account and trunk.srtp
+      assert {"acct@partner.example", "partner.example"} = {trunk.auth_username, trunk.domain}
       assert trunk.codecs == ["PCMA", "PCMU"]
 
       {:ok, view, html} = live(conn, ~p"/platform/trunks/#{trunk.id}")
