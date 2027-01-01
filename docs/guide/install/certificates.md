@@ -51,7 +51,7 @@ command by themselves after a renewal.
 have, which `sudo qpbx status` shows, at a time without calls:
 
 ```sh
-curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.18
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.19
 ```
 
 ## Common problems
