@@ -104,27 +104,26 @@ defmodule QPBX.Edge.Registrations do
   end
 
   # Where the carrier sends its calls, when not Kamailio's default (the service IPv4 address over
-  # UDP): the service IPv6 address for an IPv6 registrar, and TLS for one registered with over TLS.
+  # UDP): the service IPv6 address for an IPv6 registrar, TLS for one registered with over TLS, and
+  # behind NAT the trunk's own address for us.
   defp contact(t, transport) do
-    v6? = Trunk.ipv6?(t)
-    ip = if v6?, do: Edge.service_ipv6(), else: Edge.service_ipv4()
-    port = if transport == "tls", do: 5061, else: 5060
-    tls = if transport == "tls", do: ";transport=tls", else: ""
+    at = if transport == "tls", do: "5061;transport=tls", else: "5060"
+    own = if Edge.behind_nat?(), do: t.own_address
 
-    cond do
-      is_nil(ip) ->
-        %{}
-
-      v6? ->
-        %{"socket" => "#{transport}:[#{ip}]:#{port}", "contact_addr" => "[#{ip}]:#{port}#{tls}"}
-
-      transport == "tls" ->
-        %{"contact_addr" => "#{ip}:#{port}#{tls}"}
-
-      true ->
-        %{}
-    end
+    if Trunk.ipv6?(t),
+      do: contact_v6(Edge.service_ipv6(), transport, at),
+      else: contact_v4(own || if(transport == "tls", do: Edge.service_ipv4()), at)
   end
+
+  defp contact_v6(nil, _transport, _at), do: %{}
+
+  defp contact_v6(ip, transport, at) do
+    [port | _] = String.split(at, ";")
+    %{"socket" => "#{transport}:[#{ip}]:#{port}", "contact_addr" => "[#{ip}]:#{at}"}
+  end
+
+  defp contact_v4(nil, _at), do: %{}
+  defp contact_v4(ip, at), do: %{"contact_addr" => "#{ip}:#{at}"}
 
   defp add(rec) do
     params = [

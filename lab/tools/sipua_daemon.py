@@ -23,7 +23,9 @@ Commands:
                                                  auto: answers when Call-Info asks for it, else rings;
                                                  g711: refuses with 488 when offered neither PCMU nor PCMA)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS,
-   "display": NAME}                              the caller's name; U+DCXX in it sends the byte XX
+   "display": NAME, "ruri": USER}                the caller's name; U+DCXX in it sends the byte XX; the request
+                                                 line's user when it is not NUMBER (a carrier calling a registration)
+  {"cmd": "reinvite", "dialog": ID}              the same audio offered again inside the call (on a call N made)
   {"cmd": "bye", "dialog": ID}                   (ID of a call N answered: N)
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
   (call and seen also give the other side's "contact", "record_route" and, call, "audio" address)
@@ -271,19 +273,20 @@ class Endpoint(threading.Thread):
             r = self.final(call_id, 2, 5)
         return r.split(" ")[1] if r else "timeout"
 
-    def call(self, to_number, hold, wait, codecs=("pcmu", "pcma"), crypto=False):
+    def call(self, to_number, hold, wait, codecs=("pcmu", "pcma"), crypto=False, ruri=None):
         domain = self.domain or "127.0.0.1"
-        uri, call_id, tag = f"sip:{to_number}@{domain}", rnd(64), rnd()
+        callee, uri = f"sip:{to_number}@{domain}", f"sip:{ruri or to_number}@{domain}"
+        call_id, tag = rnd(64), rnd()
         body = sdp(self.ip, self.rtp.getsockname()[1], codecs, crypto)
         self.last_answer = None
         branch = "z9hG4bK" + rnd(48)
-        self.request("INVITE", uri, call_id, 1, tag, f"<{uri}>", body=body, branch=branch)
+        self.request("INVITE", uri, call_id, 1, tag, f"<{callee}>", body=body, branch=branch)
         r = self.final(call_id, 1, wait)
         cseq = 1
         if r and r.split(" ")[1] in ("401", "407"):
             self.ack_negative(r, uri, call_id, tag, branch)
             cseq, branch = 2, "z9hG4bK" + rnd(48)
-            self.request("INVITE", uri, call_id, 2, tag, f"<{uri}>", self.auth_header(r, "INVITE", uri), body, branch=branch)
+            self.request("INVITE", uri, call_id, 2, tag, f"<{callee}>", self.auth_header(r, "INVITE", uri), body, branch=branch)
             r = self.final(call_id, 2, wait)
         if not r:
             return {"status": "timeout"}
@@ -323,6 +326,17 @@ class Endpoint(threading.Thread):
 
     def ack_negative(self, r, uri, call_id, tag, branch):
         self.request("ACK", uri, call_id, int(hdr(r, "CSeq").split()[0]), tag, hdr(r, "To"), branch=branch)
+
+    def reinvite(self, dialog):
+        _, target, call_id, cseq, tag, to, routes = dialogs[dialog]
+        self.request("INVITE", target, call_id, cseq, tag, to, routes, sdp(self.ip, self.rtp.getsockname()[1]))
+        r = self.final(call_id, cseq, 5)
+        dialogs[dialog] = (self, target, call_id, cseq + 1, tag, to, routes)
+        if not r or r.split(" ")[1] != "200":
+            return {"status": r.split(" ")[1] if r else "timeout"}
+        self.request("ACK", target, call_id, cseq, tag, to, routes)
+        return {"status": "200", "contact": re.search(r"<([^>]+)>", hdr(r, "Contact")).group(1), "record_route": [],
+                "audio": re.search(r"^c=IN IP4 (\S+)", r, re.M).group(1)}
 
     def bye(self, dialog):
         _, target, call_id, cseq, tag, to, routes = dialogs.pop(dialog)
@@ -383,7 +397,9 @@ def handle(c):
     if cmd == "call":
         endpoints[c["from"]].display = c.get("display", "")
         return endpoints[c["from"]].call(c["to"], c.get("hold", False), c.get("wait", 30),
-                                         tuple(c.get("codecs", ["pcmu", "pcma"])), c.get("crypto", False))
+                                         tuple(c.get("codecs", ["pcmu", "pcma"])), c.get("crypto", False), c.get("ruri"))
+    if cmd == "reinvite":
+        return dialogs[c["dialog"]][0].reinvite(c["dialog"])
     if cmd == "audio":
         media[c["dialog"]].audio(c["seconds"])
         return {"status": "ok"}

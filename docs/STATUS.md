@@ -48,6 +48,9 @@ Kamailio gets its real config.
   got 404 (the request line has the trunk id; the number is now taken from To). Lab (`lab/done-when/carrier-registration.py`, a simulated
   carrier that refuses what voip.ms refuses, UDP and TLS with SRTP): 31/31. Not tried: a real carrier (the reporter's voip.ms next), fax over an SRTP
   trunk, an IPv6 registrar with these settings, a carrier that names the number called in the request line.
+- Our address for a carrier (#128, 2027-01-02): `own_address` on a trunk, for a server behind NAT with a carrier on a private line (why: `docs/DECISIONS.md`).
+  Found on the way: the answer to a change during a call named `127.0.0.1` in its Contact, for every phone behind NAT. Lab (`behind-nat.py`, two
+  carriers on a private line, by address and by registration): 55/55. Not tried: a real carrier (the reporter offered), TLS or SRTP on such a line, failover.
 - A single server behind NAT (#104, 2026-12-31): `qpbx_public_ipv4`, `QPBX_PUBLIC_IP` in the installer (why: `docs/DECISIONS.md`).
   Lab (`lab/done-when/behind-nat.py`, port forwarding in network namespaces): 29/29, real calls and audio between an outside phone, one on the
   private network and a carrier, both also over TLS, lamps, a trunk's registration, no private address sent outside. Not tried:

@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-02: Our address for a carrier is the trunk's, and travels in Record-Route (#128)
+
+What: a trunk's optional `own_address`. Behind NAT, Kamailio names it to that carrier in the registration's Contact and in the
+Via, Record-Route, Contact and SDP of its calls. Only on a server behind NAT (`qpbx_public_ipv4`), IPv4 only.
+Why: a carrier on a private line reaches the router at an address that is neither the public one nor the server's. In FusionPBX
+it is a SIP profile per carrier.
+How: the trunk is known for a call's first request only. Later ones bring the address back as a parameter of our own
+Record-Route, so nothing is stored per call, and calls go on after a Kamailio restart.
+Rejected: choosing it by the carrier's IP address (host names, and carriers that signal from another address during a call); a
+listener or FreeSWITCH profile per carrier (a playbook run for each); Kamailio's domain module, to take the address for its own (one more table).
+
 ## 2027-01-02: Any 1.x upgrades straight to any later 1.x
 
 What: a server may skip every version between two 1.x releases. Only a new major version may ask for a step

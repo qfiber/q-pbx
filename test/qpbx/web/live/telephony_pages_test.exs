@@ -509,6 +509,8 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert html =~ "trunk[addresses][1][host]"
       # Only a registration has an account to name as the caller.
       refute html =~ "trunk[from_account]"
+      # Nor does a server that is not behind NAT have another address.
+      refute html =~ "trunk[own_address]"
 
       assert render_change(view, "validate", %{"trunk" => %{"auth_mode" => "registration"}}) =~
                "trunk[from_account]"
@@ -549,6 +551,15 @@ defmodule QPBX.Web.TelephonyPagesTest do
       refute html =~ "carrier-secret"
       view |> form("#trunk-form", trunk: %{name: "Partner IL", password: ""}) |> render_submit()
       assert Core.get_trunk!(platform, trunk.id).password == "carrier-secret"
+
+      # Behind NAT, our address for the carrier (#128).
+      old = Application.get_env(:qpbx, QPBX.Edge, [])
+      on_exit(fn -> Application.put_env(:qpbx, QPBX.Edge, old) end)
+      nat = Keyword.put(old, :service_ips, ["203.0.113.5", "192.168.50.10"])
+      Application.put_env(:qpbx, QPBX.Edge, nat)
+      {:ok, view, _} = live(conn, ~p"/platform/trunks/#{trunk.id}")
+      view |> form("#trunk-form", trunk: %{own_address: "10.20.30.40"}) |> render_submit()
+      assert Core.get_trunk!(platform, trunk.id).own_address == "10.20.30.40"
 
       # Every codec has its own box (#106); at least one is needed.
       {:ok, view, _} = live(conn, ~p"/platform/trunks/#{trunk.id}")

@@ -75,6 +75,8 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "unknown feature %{name}"),
       dgettext_noop("errors", "IPv6 and IPv4 addresses (or host names) cannot share a trunk"),
       dgettext_noop("errors", "needs TLS on every address"),
+      dgettext_noop("errors", "an IPv4 address"),
+      dgettext_noop("errors", "not for an IPv6 carrier"),
       dgettext_noop("errors", "%{name} must be true or false"),
       dgettext_noop("errors", "unknown limit %{name}"),
       dgettext_noop("errors", "%{name} must be a non-negative integer or null"),

@@ -171,6 +171,10 @@ defmodule QPBX.Edge do
   def service_ipv4,
     do: config()[:edge_ipv4] || Enum.find(service_ips(), &(not String.contains?(&1, ":")))
 
+  @doc "Behind NAT: the service addresses hold the public IPv4 address and the server's own."
+  @spec behind_nat?() :: boolean()
+  def behind_nat?, do: Enum.count(service_ips(), &(not String.contains?(&1, ":"))) > 1
+
   @doc "The server's service IPv6 address, or nil."
   def service_ipv6, do: Enum.find(service_ips(), &String.contains?(&1, ":"))
 

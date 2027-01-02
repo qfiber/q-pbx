@@ -9,7 +9,7 @@ defmodule QPBX.Core.ArrivalCheck do
   alias QPBX.Repo
 
   @trunk ~w(name auth_mode username auth_username domain password codecs fax_mode ecm max_channels
-            caller_id_mode default_caller_id enabled emergency_location from_account srtp)a
+            caller_id_mode default_caller_id enabled emergency_location from_account srtp own_address)a
   @address ~w(host port transport priority weight)a
 
   @agent ~w(name sip_user host port transport srtp username password answer_seconds)a

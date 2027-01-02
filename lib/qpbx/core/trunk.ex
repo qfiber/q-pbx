@@ -6,7 +6,7 @@ defmodule QPBX.Core.Trunk do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.{E164, TrunkAddress}
+  alias QPBX.Core.{E164, IP, TrunkAddress}
 
   @auth_modes ~w(ip registration)
   @codecs ~w(PCMA PCMU G722 G729 opus)
@@ -32,6 +32,9 @@ defmodule QPBX.Core.Trunk do
     # Registration trunks: the login, nil: the username; the account's domain, nil: the first address.
     field :auth_username, :string
     field :domain, :string
+
+    # Behind NAT: our address as this carrier reaches it (#128), nil: the public or the private one.
+    field :own_address, :string
     # Registration trunks: the account in From, the caller ID in P-Asserted-Identity.
     field :from_account, :boolean, default: false
     # Calls to the carrier require SRTP; its keys travel in the SIP, so TLS only.
@@ -56,7 +59,7 @@ defmodule QPBX.Core.Trunk do
     |> cast(
       attrs,
       ~w(name auth_mode username auth_username domain password codecs fax_mode ecm max_channels
-                      caller_id_mode default_caller_id enabled emergency_location from_account srtp)a
+                      caller_id_mode default_caller_id enabled emergency_location from_account srtp own_address)a
     )
     |> validate_required([:name, :auth_mode])
     |> validate_length(:auth_username, max: 255)
@@ -64,6 +67,8 @@ defmodule QPBX.Core.Trunk do
     |> validate_format(:auth_username, ~r/\A[^\s"\\[:cntrl:]]+\z/u)
     |> update_change(:domain, &(&1 && String.trim(&1)))
     |> validate_change(:domain, &TrunkAddress.validate_host/2)
+    |> update_change(:own_address, &(&1 && String.trim(&1)))
+    |> validate_change(:own_address, &validate_ipv4/2)
     |> validate_length(:name, max: 100)
     |> validate_inclusion(:auth_mode, @auth_modes)
     |> validate_subset(:codecs, @codecs)
@@ -83,6 +88,7 @@ defmodule QPBX.Core.Trunk do
     )
     |> validate_one_family()
     |> validate_srtp()
+    |> validate_own_address()
   end
 
   @doc "The SIP domain of a registration trunk's account, an IPv6 address without brackets."
@@ -99,6 +105,21 @@ defmodule QPBX.Core.Trunk do
     do: Enum.all?(addresses, &(family(&1.host) == :v6))
 
   def ipv6?(_), do: false
+
+  # As Kamailio compares it: no other way to write it.
+  defp validate_ipv4(field, text) do
+    with {:ok, {_, _, _, _} = ip} <- IP.parse(text), ^text <- IP.to_string(ip) do
+      []
+    else
+      _ -> [{field, "an IPv4 address"}]
+    end
+  end
+
+  defp validate_own_address(cs) do
+    if get_field(cs, :own_address) && ipv6?(%{addresses: get_field(cs, :addresses)}),
+      do: add_error(cs, :own_address, "not for an IPv6 carrier"),
+      else: cs
+  end
 
   defp validate_srtp(cs) do
     if get_field(cs, :srtp) and Enum.any?(get_field(cs, :addresses), &(&1.transport != "tls")),
@@ -121,7 +142,7 @@ defmodule QPBX.Core.Trunk do
   end
 
   defp family(host) do
-    case QPBX.Core.IP.parse(host) do
+    case IP.parse(host) do
       {:ok, {_, _, _, _, _, _, _, _}} -> :v6
       _ -> :v4
     end

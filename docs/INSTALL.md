@@ -60,7 +60,9 @@ Everything runs natively under systemd; there is no Docker on the server.
   OPNsense and pfSense). Phones on the server's own network get its private address for calls and sound, but the names must
   lead them to it: answer the names with the private address in the local DNS, or turn on NAT
   reflection. A single server and IPv4 only, not a cell. A registration trunk whose registrar is on
-  the private network is given the public address too.
+  the private network is given the public address too. A carrier on a private line, where the router
+  has another address: enter that address on its trunk (**Our address for this carrier**), and forward
+  the SIP and audio ports from that line to the server as well.
 - **An SMTP account** for outgoing email (invitations, alerts, voicemail). It is set on the welcome
   page after the install; the installer prints your own setup link, so it is not needed before.
 - Optional, for backups (also set on the welcome page): S3-compatible object storage (AWS S3,

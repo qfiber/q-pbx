@@ -7,6 +7,14 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- A trunk can have **Our address for this carrier**, for a server behind NAT whose carrier is on a private line: the registration and the calls then name that address, not the public or the private one. Also in `/v1/trunks` (`own_address`). (#128)
+
+### Fixed
+
+- When a phone or carrier changed a call (hold, for example), Q-PBX's answer named an inside address in its Contact.
+
 ## [v1.2.0] - 2027-01-02
 
 ### Added

@@ -258,6 +258,36 @@ defmodule QPBX.EdgeTest do
     assert rec["contact_addr"] == "192.0.2.7:5061;transport=tls"
   end
 
+  test "behind NAT, a trunk registers with its own address for us", %{platform: p} do
+    {:ok, trunk} =
+      Core.create_trunk(
+        p,
+        %{
+          name: "Line",
+          auth_mode: "registration",
+          username: "acct",
+          password: "s3cret",
+          own_address: "10.20.30.40",
+          addresses: [%{host: "10.99.0.1"}]
+        },
+        @actor
+      )
+
+    env = Application.get_env(:qpbx, QPBX.Edge)
+    ips = &Application.put_env(:qpbx, QPBX.Edge, Keyword.put(env, :service_ips, &1))
+    contact = &Registrations.record(&1)["contact_addr"]
+    tls = %{trunk | addresses: [%{host: "10.99.0.1", port: 5061, transport: "tls", priority: 1}]}
+
+    ips.(["203.0.113.5", "192.168.50.10"])
+    assert contact.(trunk) == "10.20.30.40:5060"
+    assert contact.(tls) == "10.20.30.40:5061;transport=tls"
+    assert contact.(%{trunk | own_address: nil}) == nil
+
+    # Not behind NAT, Kamailio does not rewrite calls either.
+    ips.(["192.168.50.10"])
+    assert contact.(trunk) == nil
+  end
+
   test "a registration trunk's addresses are its carrier's sources in Kamailio's address view",
        %{platform: p} do
     {:ok, trunk} =

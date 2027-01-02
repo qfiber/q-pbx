@@ -92,7 +92,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:79
 #: lib/qpbx/web/live/platform/plans_live.ex:350
-#: lib/qpbx/web/live/platform/trunks_live.ex:283
+#: lib/qpbx/web/live/platform/trunks_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Fax"
 msgstr ""
@@ -624,7 +624,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:274
 #: lib/qpbx/web/live/platform/numbering_live.ex:358
 #: lib/qpbx/web/live/platform/special_number_parts.ex:35
-#: lib/qpbx/web/live/platform/trunks_live.ex:229
+#: lib/qpbx/web/live/platform/trunks_live.ex:235
 #: lib/qpbx/web/live/reseller_admin_parts.ex:93
 #: lib/qpbx/web/live/tenant/announcements_live.ex:147
 #: lib/qpbx/web/live/tenant/conference_now.ex:79
@@ -790,7 +790,7 @@ msgstr ""
 msgid "Add a number"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:242
+#: lib/qpbx/web/live/platform/trunks_live.ex:248
 #, elixir-autogen, elixir-format
 msgid "Add address"
 msgstr ""
@@ -854,7 +854,7 @@ msgstr ""
 msgid "Backup of (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:355
+#: lib/qpbx/web/live/platform/trunks_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "By IP address"
 msgstr ""
@@ -870,13 +870,13 @@ msgstr ""
 msgid "Call waiting"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:304
-#: lib/qpbx/web/live/platform/trunks_live.ex:309
+#: lib/qpbx/web/live/platform/trunks_live.ex:310
+#: lib/qpbx/web/live/platform/trunks_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Caller ID"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:203
+#: lib/qpbx/web/live/platform/trunks_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Calls from any address are accepted. Outbound calls use the lowest priority first; weight shares calls within one priority."
 msgstr ""
@@ -932,7 +932,7 @@ msgstr ""
 msgid "Class"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:255
+#: lib/qpbx/web/live/platform/trunks_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Codecs"
 msgstr ""
@@ -977,12 +977,12 @@ msgstr ""
 msgid "Delete route %{name}?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:347
+#: lib/qpbx/web/live/platform/trunks_live.ex:353
 #, elixir-autogen, elixir-format
 msgid "Delete trunk"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:345
+#: lib/qpbx/web/live/platform/trunks_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "Delete trunk %{name}?"
 msgstr ""
@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Emergency routes"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:196
+#: lib/qpbx/web/live/platform/trunks_live.ex:202
 #: lib/qpbx/web/live/tenant/routes_live.ex:143
 #: lib/qpbx/web/live/tenant/routes_live.ex:191
 #, elixir-autogen, elixir-format
@@ -1131,7 +1131,7 @@ msgstr ""
 msgid "Extensions"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:301
+#: lib/qpbx/web/live/platform/trunks_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Fax error correction (ECM)"
 msgstr ""
@@ -1168,7 +1168,7 @@ msgstr ""
 msgid "Forward when not answered to"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:287
+#: lib/qpbx/web/live/platform/trunks_live.ex:293
 #, elixir-autogen, elixir-format
 msgid "G.711 passthrough"
 msgstr ""
@@ -1183,12 +1183,12 @@ msgstr ""
 msgid "IP address or small prefix"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:212
+#: lib/qpbx/web/live/platform/trunks_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "IP or host name"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:318
+#: lib/qpbx/web/live/platform/trunks_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Its own number (E.164)"
 msgstr ""
@@ -1208,12 +1208,12 @@ msgstr ""
 msgid "Make a new password? The device stops working until it gets the new one."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:293
+#: lib/qpbx/web/live/platform/trunks_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "Maximum calls (empty: no limit)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:311
+#: lib/qpbx/web/live/platform/trunks_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "May show the organization's numbers, even from other carriers"
 msgstr ""
@@ -1231,7 +1231,7 @@ msgstr ""
 msgid "Model (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:313
+#: lib/qpbx/web/live/platform/trunks_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Must show its own number"
 msgstr ""
@@ -1393,7 +1393,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/backup_setup.ex:166
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:34
 #: lib/qpbx/web/live/platform/protection_live.ex:218
-#: lib/qpbx/web/live/platform/trunks_live.ex:214
+#: lib/qpbx/web/live/platform/trunks_live.ex:220
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:87
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:317
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:116
@@ -1416,12 +1416,12 @@ msgstr ""
 msgid "Prefix to add before sending"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:221
+#: lib/qpbx/web/live/platform/trunks_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "Priority"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:356
+#: lib/qpbx/web/live/platform/trunks_live.ex:362
 #, elixir-autogen, elixir-format
 msgid "Registration"
 msgstr ""
@@ -1505,7 +1505,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/settings_parts.ex:426
 #: lib/qpbx/web/live/platform/special_number_parts.ex:63
 #: lib/qpbx/web/live/platform/tenant_live.ex:237
-#: lib/qpbx/web/live/platform/trunks_live.ex:338
+#: lib/qpbx/web/live/platform/trunks_live.ex:344
 #: lib/qpbx/web/live/platform/welcome_live.ex:123
 #: lib/qpbx/web/live/reseller/tenant_live.ex:106
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:63
@@ -1581,7 +1581,7 @@ msgstr ""
 msgid "Shared carrier trunks. Every organization's routes can use them."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:200
+#: lib/qpbx/web/live/platform/trunks_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "Signalling addresses"
 msgstr ""
@@ -1591,12 +1591,12 @@ msgstr ""
 msgid "Softphone"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:286
+#: lib/qpbx/web/live/platform/trunks_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "T.38 passthrough"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:285
+#: lib/qpbx/web/live/platform/trunks_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "T.38 re-INVITE"
 msgstr ""
@@ -1633,7 +1633,7 @@ msgid "The platform's default. Saving makes your own copy."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/settings_parts.ex:287
-#: lib/qpbx/web/live/platform/trunks_live.ex:218
+#: lib/qpbx/web/live/platform/trunks_live.ex:224
 #: lib/qpbx/web/live/tenant/voice_agents_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Transport"
@@ -3428,7 +3428,7 @@ msgid "Disk space"
 msgstr ""
 
 #: lib/qpbx/web/components/ui.ex:51
-#: lib/qpbx/web/live/platform/trunks_live.ex:370
+#: lib/qpbx/web/live/platform/trunks_live.ex:376
 #, elixir-autogen, elixir-format
 msgid "Down"
 msgstr ""
@@ -3965,7 +3965,7 @@ msgstr ""
 msgid "Backup of %{number}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:372
+#: lib/qpbx/web/live/platform/trunks_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Checking"
 msgstr ""
@@ -3982,7 +3982,7 @@ msgstr ""
 msgid "Device"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:363
+#: lib/qpbx/web/live/platform/trunks_live.ex:369
 #: lib/qpbx/web/live/tenant/users_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Disabled"
@@ -4030,7 +4030,7 @@ msgstr ""
 msgid "Mailbox"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:252
+#: lib/qpbx/web/live/platform/trunks_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Media and fax"
 msgstr ""
@@ -4243,7 +4243,7 @@ msgstr ""
 msgid "Tried in this order: the next one when a trunk fails or refuses."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:364
+#: lib/qpbx/web/live/platform/trunks_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "Up"
 msgstr ""
@@ -10557,7 +10557,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/notifications_live.ex:141
 #: lib/qpbx/web/live/platform/health_live.ex:209
 #: lib/qpbx/web/live/platform/settings_parts.ex:125
-#: lib/qpbx/web/live/platform/trunks_live.ex:324
+#: lib/qpbx/web/live/platform/trunks_live.ex:330
 #: lib/qpbx/web/live/platform/welcome_parts.ex:37
 #, elixir-autogen, elixir-format
 msgid "Emergency calls"
@@ -10618,22 +10618,22 @@ msgstr ""
 msgid "not answering"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:332
+#: lib/qpbx/web/live/platform/trunks_live.ex:338
 #, elixir-autogen, elixir-format
 msgid "Kept by the carrier for each number (E911, E112)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:330
+#: lib/qpbx/web/live/platform/trunks_live.ex:336
 #, elixir-autogen, elixir-format
 msgid "Not sent"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:331
+#: lib/qpbx/web/live/platform/trunks_live.ex:337
 #, elixir-autogen, elixir-format
 msgid "Sent with the call (PIDF-LO, NG911 and NG112)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:328
+#: lib/qpbx/web/live/platform/trunks_live.ex:334
 #, elixir-autogen, elixir-format
 msgid "The caller's location"
 msgstr ""
@@ -15340,12 +15340,12 @@ msgctxt "button"
 msgid "Open"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:299
+#: lib/qpbx/web/live/platform/trunks_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Require encrypted audio (SRTP) on calls to the carrier. Needs TLS."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/trunks_live.ex:193
+#: lib/qpbx/web/live/platform/trunks_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "Send the registration user as the caller (From), the caller ID beside it"
 msgstr ""
@@ -15883,4 +15883,9 @@ msgstr ""
 #: lib/qpbx/web/live/cells/moves_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "The cell it came from still has a copy of it. Remove that copy on the page of the earlier move first."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/trunks_live.ex:190
+#, elixir-autogen, elixir-format
+msgid "Our address for this carrier, if it is not the public one"
 msgstr ""
