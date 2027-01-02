@@ -31,10 +31,12 @@ defmodule QPBX.Moves.TablesTest do
 
   test "every encrypted column is named as a secret" do
     {:ok, modules} = :application.get_key(:qpbx, :modules)
+    # Together: one by one, each waits for the tests beside it, over a minute in CI.
+    :ok = Code.ensure_all_loaded(modules)
 
     encrypted =
       for module <- modules,
-          Code.ensure_loaded?(module) and function_exported?(module, :__schema__, 1),
+          function_exported?(module, :__schema__, 1),
           table = module.__schema__(:source),
           table in names(),
           field <- module.__schema__(:fields),
