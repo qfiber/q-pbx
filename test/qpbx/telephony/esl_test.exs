@@ -1574,7 +1574,7 @@ defmodule QPBX.Telephony.ESLTest do
       id = call.("pw-1")
       complete(fs, "pw-1", id, "NORMAL_UNSPECIFIED")
       Process.sleep(100)
-      QPBX.Telephony.registration_seen(t.id, e102.id)
+      QPBX.Telephony.registration_seen(t.id, e102.id, "102-desk")
       assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "pw-1")
       assert %{app: "bridge", arg: dial, event_uuid: id2} = recv_sendmsg(fs, "pw-1")
       assert dial =~ "sip_h_X-Meow-Push=qpbx-pw-1"
@@ -1607,6 +1607,193 @@ defmodule QPBX.Telephony.ESLTest do
       })
 
       assert_receive {:push, :cancel, %{reason: "caller_gone", call_token: "qpbx-pw-3"}}
+    end
+
+    test "a desk phone and a mobile app: the app registers while the desk phone rings, rings too and takes the call; the desk phone answering, or nobody, ends its ringing",
+         %{fs: fs, tenant: t} do
+      Application.put_env(:qpbx, :push_gateway, QPBX.Notify.Push.FakeGateway)
+      Application.put_env(:qpbx, :push_test_pid, self())
+
+      on_exit(fn ->
+        Application.delete_env(:qpbx, :push_gateway)
+        Application.delete_env(:qpbx, :push_test_pid)
+      end)
+
+      PushWake.reset_rate()
+
+      {:ok, _} =
+        Core.update_platform_settings(
+          %{push_provider: "gateway", push_url: "https://gw.test/notify"},
+          @actor
+        )
+
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+      {:ok, _} = Core.put_push_settings(scope, %{push_token: "meow_pbx_t"}, @actor)
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+      {:ok, _, _} = Core.add_device(scope, e102, %{label: "app", kind: "mobile"}, @actor)
+      # A MAC: surely a desk phone.
+      mac = "001565#{:rand.uniform(899_999) + 100_000}"
+
+      QPBX.Repo.update_all(Ecto.Query.where(Core.Device, label: "desk", extension_id: ^e102.id),
+        set: [mac: mac]
+      )
+
+      {:ok, _} = Core.update_extension(scope, e102, %{push_wake: true}, @actor)
+      e101 = Enum.find(Core.list_extensions(scope), &(&1.number == "101"))
+
+      {:ok, _} =
+        Core.update_extension(
+          scope,
+          e101,
+          %{name: "Front qpbx_push_leg=#{Ecto.UUID.generate()}"},
+          @actor
+        )
+
+      Cache.clear()
+      app = "102-app@#{t.sip_domain}"
+      seen = &QPBX.Telephony.registration_seen(t.id, e102.id, &1)
+
+      call = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "device",
+          "variable_sip_h_X-QPBX-Tenant" => t.id,
+          "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+          "Caller-Destination-Number" => "102",
+          "Caller-Caller-ID-Number" => "101-desk",
+          "Caller-Caller-ID-Name" => "Front Desk"
+        })
+
+        assert %{app: "set_profile_var"} = recv_sendmsg(fs, uuid)
+        assert %{app: "ring_ready"} = recv_sendmsg(fs, uuid)
+        assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, uuid)
+        assert %{app: "bridge", event_uuid: id} = recv_sendmsg(fs, uuid)
+        assert_receive {:push, :wake, _}
+        id
+      end
+
+      # The app registers: no leg of this call has it, so it is rung. Returns the leg's UUID.
+      joins = fn uuid ->
+        seen.("102-app")
+        assert recv_api(fs, ~s({"row_count":0})) == "api show channels like #{app} as json"
+        assert "bgapi originate {" <> rest = recv_bgapi(fs)
+        assert rest =~ "sip_h_X-Meow-Push=qpbx-#{uuid}" and rest =~ "originating_leg_uuid=#{uuid}"
+
+        # Quoted for the API; the marker in the name is not taken for the leg's own (the job below).
+        assert rest =~ "origination_caller_id_name='Front qpbx_push_leg="
+        assert rest =~ "/#{app} &park()" and not (rest =~ "102-desk")
+        [_, leg] = Regex.run(~r/origination_uuid=([0-9a-f-]{36})/, rest)
+        {leg, "{" <> rest}
+      end
+
+      job = fn arg, body ->
+        event(fs, %{
+          "Event-Name" => "BACKGROUND_JOB",
+          "Job-Command" => "originate",
+          "Job-Command-Arg" => arg,
+          "_body" => body
+        })
+      end
+
+      bridge = fn uuid, leg, login, history ->
+        event(fs, %{
+          "Event-Name" => "CHANNEL_BRIDGE",
+          "Unique-ID" => uuid,
+          "Other-Leg-Unique-ID" => leg,
+          "Other-Leg-Channel-Name" => "sofia/qpbx/#{login}@#{t.sip_domain}",
+          "variable_transfer_history" => history
+        })
+      end
+
+      # A desk phone's renewal is not the app. The app answers: the caller is answered and moved to
+      # it, the dial's end is not a no-answer, and the call ends with that conversation.
+      id = call.("pj-1")
+      seen.("102-desk")
+      {leg, arg} = joins.("pj-1")
+      job.(arg, "+OK #{leg}\n")
+      assert recv_api(fs, "+OK") == "api uuid_answer pj-1"
+      assert recv_api(fs, "+OK") == "api uuid_bridge pj-1 #{leg}"
+      bridge.("pj-1", leg, "102-app", "1:x:uuid_br:#{leg}")
+      complete(fs, "pj-1", id, "ORIGINATOR_CANCEL")
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_UNBRIDGE",
+        "Unique-ID" => "pj-1",
+        "variable_transfer_history" => "1:x:uuid_br:#{leg}"
+      })
+
+      assert %{command: "hangup"} = recv_sendmsg(fs, "pj-1")
+      refute_received {:push, :cancel, _}
+
+      # The app has the call already (it was open) and renews: not rung twice. Then the desk phone
+      # answers a call whose app never came: told so.
+      _ = call.("pj-2")
+      seen.("102-app")
+
+      row =
+        &~s({"row_count":1,"rows":[{"uuid":"b","name":"sofia/qpbx/#{app}","callstate":"#{&1}"}]})
+
+      assert recv_api(fs, row.("RINGING")) == "api show channels like #{app} as json"
+      assert recv_api(fs, "pj-2") == "api uuid_getvar b originating_leg_uuid"
+      event(fs, %{"Event-Name" => "CHANNEL_HANGUP_COMPLETE", "Unique-ID" => "pj-2"})
+
+      _ = call.("pj-3")
+      bridge.("pj-3", "b-3", "102-desk", nil)
+      assert_receive {:push, :cancel, %{reason: "answered_elsewhere", call_token: "qpbx-pj-3"}}
+
+      # The desk phone answers while the app rings; an answer of the app right then is hung up.
+      _ = call.("pj-4")
+      {leg, arg} = joins.("pj-4")
+      bridge.("pj-4", "b-4", "102-desk", nil)
+      assert recv_api(fs, "+OK") == "api uuid_kill #{leg} LOSE_RACE"
+      job.(arg, "+OK #{leg}\n")
+      assert recv_api(fs, "+OK") == "api uuid_kill #{leg} ORIGINATOR_CANCEL"
+
+      # Nobody answers: the app's ringing ends with the dial.
+      id = call.("pj-5")
+      {leg, _arg} = joins.("pj-5")
+      complete(fs, "pj-5", id, "NO_ANSWER")
+      assert recv_api(fs, "+OK") == "api uuid_kill #{leg} ORIGINATOR_CANCEL"
+
+      for _ <- 1..6, do: recv_sendmsg(fs, "pj-5")
+
+      # Its first INVITE went to the connection it had before it slept: that leg ends, rung anew.
+      # The desk phone declines: the app rings on. It registers again: not rung twice. It answers.
+      id = call.("pj-6")
+      seen.("102-app")
+      assert recv_api(fs, row.("DOWN")) =~ "api show channels like"
+      assert recv_api(fs, "pj-6") == "api uuid_getvar b originating_leg_uuid"
+      assert recv_api(fs, "+OK") == "api uuid_kill b NO_USER_RESPONSE"
+      "bgapi " <> _ = cmd = recv_bgapi(fs)
+      [_, leg] = Regex.run(~r/origination_uuid=([0-9a-f-]{36})/, cmd)
+      complete(fs, "pj-6", id, "USER_BUSY")
+      seen.("102-app")
+      job.(cmd, "+OK #{leg}\n")
+      assert recv_api(fs, "+OK") == "api uuid_answer pj-6"
+      assert recv_api(fs, "+OK") == "api uuid_bridge pj-6 #{leg}"
+      bridge.("pj-6", leg, "102-app", nil)
+
+      # Both decline: the next step (102 forwards to 101 when busy). Transferred while ringing: the app stops.
+      # At most 6 wake-ups a minute.
+      PushWake.reset_rate()
+      id = call.("pj-7")
+      {_leg, arg} = joins.("pj-7")
+      complete(fs, "pj-7", id, "USER_BUSY")
+      job.(arg, "-ERR USER_BUSY\n")
+      assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "pj-7")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pj-7")
+      assert dial =~ "101-desk@"
+
+      id = call.("pj-8")
+      {leg, _arg} = joins.("pj-8")
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+        "Unique-ID" => "pj-8",
+        "Application-UUID" => id,
+        "variable_transfer_history" => "1:x:bl_xfer:103"
+      })
+
+      assert recv_api(fs, "+OK") == "api uuid_kill #{leg} LOSE_RACE"
     end
 
     test "a wake-up call to a mobile app: woken, dialled with the token; never reached, dialled again once it registers; a failed dial is a missed try at once",
@@ -1671,7 +1858,7 @@ defmodule QPBX.Telephony.ESLTest do
       {w, token} = due.()
       job.(originate.(w, token), "-ERR NO_USER_RESPONSE\n")
       Process.sleep(100)
-      QPBX.Telephony.registration_seen(t.id, e102.id)
+      QPBX.Telephony.registration_seen(t.id, e102.id, "102-desk")
       job.(originate.(w, token), "-ERR NO_ANSWER\n")
       Process.sleep(200)
       w1 = QPBX.Repo.get!(QPBX.Telephony.Wakeup, w.id)
@@ -1739,7 +1926,7 @@ defmodule QPBX.Telephony.ESLTest do
       # The woken phone registers: the step dials, with the token.
       call.("pg-1")
       Process.sleep(100)
-      QPBX.Telephony.registration_seen(t.id, e102.id)
+      QPBX.Telephony.registration_seen(t.id, e102.id, "102-desk")
       assert %{app: "set", arg: "call_timeout=" <> _} = recv_sendmsg(fs, "pg-1")
       assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pg-1")
       assert dial =~ "sip_h_X-Meow-Push=qpbx-pg-1" and dial =~ "102-desk@"
@@ -2184,6 +2371,20 @@ defmodule QPBX.Telephony.ESLTest do
       "Application-UUID" => app_uuid,
       "variable_originate_disposition" => disposition
     })
+  end
+
+  # Reads one API command and answers it.
+  defp recv_api(fs, body) do
+    cmd = recv_command(fs, Process.delete(:fs_rest) || "")
+    length = byte_size(body)
+    send_frame(fs, "Content-Type: api/response\nContent-Length: #{length}\n\n#{body}")
+    cmd
+  end
+
+  defp recv_bgapi(fs) do
+    cmd = recv_command(fs, Process.delete(:fs_rest) || "")
+    send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK Job-UUID: j1\n\n")
+    cmd
   end
 
   # Reads one command (up to the blank line, plus a body if it has a content-length).

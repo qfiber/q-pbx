@@ -83,11 +83,11 @@ defmodule QPBX.Web.KamailioControllerTest do
            }).status == 204
 
     # Told after its transport is known, so the dial it wakes offers SRTP.
-    assert_receive :push_registered
+    assert_receive {:push_registered, "101-app"}
     assert DeviceFamilies.tls?("101-app", t.sip_domain)
     refute_receive {:event, %ExtensionRegistration{}}, 50
     assert report(conn, %{event: "registered", aor: "101@#{t.sip_domain}"}).status == 204
-    assert_receive :push_registered
+    assert_receive {:push_registered, "101"}
   end
 
   test "a report from a cell's edge names that edge; from elsewhere it is refused", %{

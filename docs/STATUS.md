@@ -2,7 +2,7 @@
 
 **Version 1.0 released 2027-01-01** (`v1.0.0`; #10, moving a company between cells, comes in the release after it).
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 and 4-29 (go-live) done: in production since 2026-12-03, two weeks without a critical alert met 2026-12-31 (alerts caused by an upgrade do not count). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in and its conditions met.
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## Phase 1 goal
 
@@ -2765,6 +2765,12 @@ Kamailio gets its real config.
   late records go on after a cell joined again, after a fetch that was cut off, and for a company deleted meanwhile. New lab check `lab/done-when/directory-move-faults.mjs` (line cut, each cell
   and the directory stopped or killed at each step, there and back) 22 of 22, and `directory-move.mjs` 39 of 39, both on the build
   with these fixes. By tests only: the two ports of one adapter, the alert to the platform's recipients, a cell that joined again. M-6 is done; merged after v1.0.0, for the release after it.
+- #124 (2027-01-02): a mobile app woken while a desk phone of its extension already rings is rung too
+  (`Telephony.PushJoin`: a leg of its own, its answer moves the caller to it), told when the desk phone
+  took the call first, and no longer confused with a desk phone that renews its registration. Checked in the
+  lab with real calls (`lab/done-when/push-join.py`, UDP phones): the record, the recording, transfers, a dead
+  old connection, the desk phone declining, both answering at once five times. Not tried with a real app on a phone. Limit: in a ring group, an app
+  that registers after the group started ringing does not join.
 
 ## Next
 

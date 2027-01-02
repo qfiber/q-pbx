@@ -14,16 +14,22 @@ defmodule QPBX.Telephony.PushWake do
      every REGISTER, renewals too: `registration_seen/2`), at most the tenant's
      `wait_seconds` from the wake-up, then dials once more. Nothing in time: the cancel
      (`timeout`) and the extension's no-answer steps.
-  4. Cancel (`QPBX.Notify.push_cancel/1`, in the background) only while no INVITE reached the
-     phone: `timeout`, or `caller_gone` when the caller hung up or the second dial failed too.
-     Once the phone rang, SIP's CANCEL does it.
+  4. A dial that reached another phone of the extension goes on ringing it; the app rings too
+     once it registers (`QPBX.Telephony.PushJoin`).
+  5. Cancel (`QPBX.Notify.push_cancel/1`, in the background) only while no INVITE reached the
+     phone: `timeout`, `answered_elsewhere`, or `caller_gone` when the caller hung up or the
+     second dial failed too. Once the phone rang, SIP's CANCEL does it.
+
+  A desk phone renewing its registration is not the woken app (`desks/2`).
 
   The call process keeps the state (`push`) and calls `prepare/2`, `after_dial/2`,
-  `registered/1`, `timeout/1` and `hangup/1`. This process owns the rate table.
+  `registered/2`, `bridged/2`, `over/2`, `timeout/1` and `hangup/1`. This process owns the rate
+  table.
   """
   use GenServer
   require Logger
   alias QPBX.Notify
+  alias QPBX.Telephony.{Cache, PushJoin}
   alias QPBX.Telephony.ESL.Connection
 
   @waiters QPBX.Telephony.PushWaiters
@@ -38,10 +44,28 @@ defmodule QPBX.Telephony.PushWake do
     {:ok, nil}
   end
 
-  @doc "Kamailio saw a REGISTER of one of the extension's devices: calls waiting for it dial."
-  def registration_seen(tenant_id, extension_id) do
-    Registry.dispatch(@waiters, {tenant_id, extension_id}, fn entries ->
-      for {pid, _} <- entries, do: send(pid, :push_registered)
+  @doc """
+  Kamailio saw a REGISTER of one of the extension's devices, `login` (nil: an app server of an
+  older version told): calls waiting for it dial.
+  """
+  def registration_seen(tenant_id, extension_id, login \\ nil) do
+    waiting = Registry.lookup(@waiters, {tenant_id, extension_id})
+
+    if waiting != [] and login not in desks(tenant_id, [extension_id]),
+      do: for({pid, _} <- waiting, do: send(pid, {:push_registered, login}))
+
+    :ok
+  end
+
+  # The logins that are surely not the app a push wakes: desk phones with a MAC and no push address
+  # ("desk phone" alone is what the form and the imports say of any device).
+  defp desks(tid, ext_ids) do
+    tenant = Cache.tenant(tid)
+
+    Enum.flat_map(ext_ids, fn id ->
+      for d <- (Cache.extension(tenant, :id, id) || %{devices: []}).devices,
+          d.kind == "desk_phone" and is_binary(d.mac) and is_nil(d.push_platform),
+          do: d.sip_credential.username
     end)
   end
 
@@ -69,6 +93,10 @@ defmodule QPBX.Telephony.PushWake do
         tenant_id: tid,
         ext_id: ext_id,
         extension: number,
+        desks: desks(tid, [ext_id]),
+        legs: [],
+        joined: [],
+        ending: nil,
         wait_ms: settings.wait_seconds * 1000,
         at: now(),
         woke: woke,
@@ -110,6 +138,10 @@ defmodule QPBX.Telephony.PushWake do
         ext_id: nil,
         group: members,
         extension: Enum.map_join(members, ", ", & &1.number),
+        desks: [],
+        legs: [],
+        joined: [],
+        ending: nil,
         wait_ms: settings.wait_seconds * 1000,
         at: now(),
         woke: if(woken == [], do: false, else: :unknown),
@@ -152,10 +184,15 @@ defmodule QPBX.Telephony.PushWake do
   A dial ended (`outcome` from the call process): `{:go_on, s}` (the usual next step),
   `{:redial, s}` or `{:wait, s}` (until `registered/1` or `timeout/1`).
   """
+  # The other phones are out (one declined, or was not there): the app rings on by itself.
+  def after_dial(outcome, %{push: %{legs: [_ | _], reached: reached}} = s)
+      when outcome in [:busy, :failed] or (outcome == :no_answer and not reached),
+      do: {:wait, put(s, ending: outcome, reached: true)}
+
   def after_dial(outcome, %{push: p} = s) do
     cond do
       outcome in [:answered, :busy] or p.reached ->
-        {:go_on, done(s)}
+        {:go_on, over(s, reason(outcome))}
 
       outcome == :cancelled ->
         {:go_on, done(cancel(s, "caller_gone"))}
@@ -175,15 +212,64 @@ defmodule QPBX.Telephony.PushWake do
     end
   end
 
-  @doc "The extension registered: `{:redial, s}` when the call waits for it, else `{:noted, s}`."
+  @doc """
+  A joining app's leg ended or was answered (`PushJoin.result/3`): `{:go_on, outcome, s}` when it was
+  the last phone ringing, else `{:noted, s}`.
+  """
+  def leg_result(leg, body, s) do
+    case PushJoin.result(leg, body, s) do
+      %{push: %{ending: o, legs: []}, joined: nil} = s when o != nil -> {:go_on, o, s}
+      s -> {:noted, s}
+    end
+  end
+
+  defp reason(:answered), do: "answered_elsewhere"
+  defp reason(:cancelled), do: "caller_gone"
+  defp reason(_), do: "timeout"
+
+  @doc """
+  The caller is connected (`event`: the bridge). The app's ringing and its wake-up end, unless it
+  is the app that answered.
+  """
+  def bridged(%{push: %{desks: desks}} = s, event) do
+    # "sofia/qpbx/102-desk@company.example": the phone that answered.
+    login =
+      (event["Other-Leg-Channel-Name"] || "")
+      |> String.split("/")
+      |> List.last()
+      |> String.split("@")
+      |> hd()
+
+    if login in desks,
+      do: over(s, "answered_elsewhere"),
+      else: s |> PushJoin.stop("LOSE_RACE") |> done()
+  end
+
+  def bridged(s, _event), do: s
+
+  @doc "The dial is over, or no longer this extension's: its app stops ringing, or is told not to."
+  def over(%{push: %{} = p} = s, reason) do
+    cause = if reason == "answered_elsewhere", do: "LOSE_RACE", else: "ORIGINATOR_CANCEL"
+    PushJoin.stop(s, cause)
+    # An app that was there from the start has the INVITE; one that never came has only the push.
+    s = if p.desks != [] and not p.registered, do: cancel(s, reason), else: s
+    done(s)
+  end
+
+  def over(s, _reason), do: s
+
+  @doc """
+  The extension's device `login` registered: `{:redial, s}` when the call waits for it, else
+  `{:noted, s}` (rung now, when the extension's other phones ring: `PushJoin.ring/2`).
+  """
   # A ring group's held step: the first woken member is in, the step dials (push done).
-  def registered(%{push: %{waiting: :group, timer: t}} = s) do
+  def registered(%{push: %{waiting: :group, timer: t}} = s, _login) do
     Process.cancel_timer(t)
     Logger.info("call #{s.call.uuid}: a woken member registered after #{now() - s.push.at} ms")
     {:redial, s |> done() |> woken_once()}
   end
 
-  def registered(%{push: %{waiting: o, timer: t}} = s) when o != nil do
+  def registered(%{push: %{waiting: o, timer: t}} = s, _login) when o != nil do
     Process.cancel_timer(t)
 
     Logger.info(
@@ -193,8 +279,10 @@ defmodule QPBX.Telephony.PushWake do
     {:redial, put(s, redialed: true, waiting: nil, timer: nil)}
   end
 
-  def registered(%{push: %{} = _p} = s), do: {:noted, put(s, registered: true)}
-  def registered(s), do: {:noted, s}
+  def registered(%{push: %{}} = s, login),
+    do: {:noted, PushJoin.ring(login, put(s, registered: true))}
+
+  def registered(s, _login), do: {:noted, s}
 
   @doc "The wait ran out: `{:go_on, outcome, s}` (the dial's outcome, for the usual next step), or nil."
   # A ring group's held step: no woken member in time; the others ring now.
@@ -214,7 +302,10 @@ defmodule QPBX.Telephony.PushWake do
   The caller hung up while the push was in play: the woken phone stops ringing (one that has
   the INVITE ignores the cancel; SIP's CANCEL ends that).
   """
-  def hangup(%{push: %{}} = s), do: done(cancel(s, "caller_gone"))
+  def hangup(%{push: %{}} = s) do
+    PushJoin.stop(s, "ORIGINATOR_CANCEL")
+    done(cancel(s, "caller_gone"))
+  end
 
   def hangup(s), do: s
 
@@ -289,7 +380,7 @@ defmodule QPBX.Telephony.PushWake do
   For a call the app places itself (a wake-up call, `QPBX.Telephony.Wakeups.Attempt`): when the
   extension's app wakes by push and the tenant can push, wakes it with `token` (the rate limit as
   above) and makes the calling process a waiter for the extension's next registration
-  (`:push_registered`). `{:ok, %{wait_ms, woke}}`, or `:no_push`.
+  (`{:push_registered, login}`). `{:ok, %{wait_ms, woke}}`, or `:no_push`.
   """
   def wake_app(tid, ext, token, caller_number, caller_name) do
     if Map.get(ext, :push_wake) && Notify.push_ready?(tid) do

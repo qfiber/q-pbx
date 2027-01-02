@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-02: A woken app joins a ringing call with a leg of its own (#124)
+
+- **What:** when an extension's desk phone already rings, its app, once woken and registered, is rung by a separate originate; its answer moves the caller to it with `uuid_bridge`.
+- **Why:** FreeSWITCH cannot add a phone to a running bridge, and the desk phone must ring at once and without a break.
+- **Rejected:** holding the dial until the app registers (the desk phone rings late on every call); ending the dial and dialling both again (the desk phone stops, rings again and lists a missed call); Kamailio holding the app's INVITE (dropped on 2026-12-01).
+
 ## 2027-01-01: The new cell checks a moved company, and a copy goes before the next move (#10, M-6)
 
 - **What:** the new cell takes a moving company only when every foreign key leads to the company's own rows and its address, domain, trunks, firewall entries and every text that reaches a FreeSWITCH command are as the forms take them; the directory hands over only names that were the company's in the old cell. A company goes on to a third cell only once the one before has removed its copy.

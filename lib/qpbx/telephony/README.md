@@ -111,8 +111,21 @@ process owns), `ring_ready` when the tenant's `ringback` is on, and puts
 (`dialled/2`, by the originate disposition, not by ringing: `ring_ready` rings the caller's own
 channel) says whether it reached a phone (not: 480 no contact, 477 a sleeping app's old
 connection gone, which FreeSWITCH reports as `NORMAL_UNSPECIFIED`, timeouts); one that did not waits in the call process for
-`registration_seen/2` (registry `PushWaiters`, `{tenant_id, extension_id}`; Edge calls it on
-every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials once more.
+`registration_seen/3` (registry `PushWaiters`, `{tenant_id, extension_id}`; Edge calls it on
+every REGISTER, renewals too, with the device's login) up to `wait_seconds` from the wake-up, then
+dials once more. A desk phone's registration does not count (kind desk phone, with a MAC and no push
+address; without a MAC it may be an app, since the form and the imports name any device so).
+
+**A woken app joining (`PushJoin`, #124):** when the extension's desk phone already rings, the app
+that registers gets a leg of its own (`originate ... &park()`, its result by `qpbx_push_leg` from
+`Calls`), unless a leg of the call already rings it (`show channels`, `originating_leg_uuid`; one without an
+answer yet went to the app's old connection and is ended), once per dial.
+Answered: `uuid_answer` on the caller, then `uuid_bridge <caller> <leg>`, which ends the dial. The
+caller must be the answered side, or the bridge's events name the app's channel. From then on the
+call's state has `joined`: the dial's own end is ignored, the conversation's is CHANNEL_UNBRIDGE,
+and a changed `transfer_history` there is a transfer. The ring time
+running out, a transfer, or another phone answering ends the app's leg (`uuid_kill`); the other phones
+declining does not.
 
 **IPv6 phones:** FreeSWITCH has one SIP profile per address family the server has: `qpbx`
 (127.0.0.1:5080, media on the service IPv4) and `qpbx6` (127.0.0.1:5082, media on the service
@@ -144,8 +157,10 @@ a mobile app woken after the call was planned registers in between. Edge's repor
 table before it tells a waiting call the phone registered.
 Carriers whose addresses are IPv6 (`QPBX.Core.Trunk.ipv6?/1`) are dialled through `qpbx6`
 too; the others through `qpbx`.
-Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
-come yet). Ring groups dial members' phones directly: no wake-up there.
+Cancels (`timeout`, `caller_gone`, `answered_elsewhere`) only when the wake-up woke something (or its
+answer has not come yet). A ring group's step with members whose app wakes by push wakes them all
+and waits until one registers (or the wait's end), then dials once; an app that registers later does
+not join it.
 
 **Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job; the
 queue runs on the cell's leader only, `LeaderQueue`, which asks Oban until it runs, and a try cut off with its leader runs once

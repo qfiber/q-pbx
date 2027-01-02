@@ -11,7 +11,7 @@ defmodule QPBX.Telephony.Call do
   require Logger
 
   alias QPBX.Telephony.Call.{Channel, Events, Reach, Recorder, Trail}
-  alias QPBX.Telephony.{Calls, Cdrs, Parked, Router}
+  alias QPBX.Telephony.{Calls, Cdrs, Parked, PushJoin, PushWake, Router}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
   import QPBX.Telephony.Call.Limits, only: [admit_call: 4, safe_tenant: 1]
@@ -101,6 +101,8 @@ defmodule QPBX.Telephony.Call do
       detect: nil,
       # Waking a mobile app first (QPBX.Telephony.PushWake).
       push: nil,
+      # Connected to a woken app that joined while the other phones rang (QPBX.Telephony.PushJoin).
+      joined: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -179,7 +181,8 @@ defmodule QPBX.Telephony.Call do
   def handle_call({:claim, tid, ext_id, by}, _from, s) do
     if pickable?(s, tid, ext_id) do
       Logger.info("call #{s.call.uuid}: picked up while ringing")
-      s = s |> leave_current() |> Trail.result(:picked_up, %{by: by})
+      s = s |> PushWake.over("answered_elsewhere") |> leave_current()
+      s = Trail.result(s, :picked_up, %{by: by})
       {:reply, {:ok, s.call.uuid}, %{s | picked: true}}
     else
       {:reply, :no, s}
@@ -248,7 +251,7 @@ defmodule QPBX.Telephony.Call do
   # The channel's events: QPBX.Telephony.Call.Channel.
   @impl true
   def handle_info({:event, "CHANNEL_BRIDGE", e} = m, s),
-    do: Channel.handle(m, %{s | peer: peer(e)})
+    do: Channel.handle(m, %{s | peer: peer(e)} |> PushJoin.bridged(e) |> PushWake.bridged(e))
 
   def handle_info({:event, "CHANNEL_UNBRIDGE", _e} = m, s),
     do: Channel.handle(m, %{s | peer: nil})
@@ -264,7 +267,11 @@ defmodule QPBX.Telephony.Call do
 
   # Ringing (a dial under way, not answered) for that extension, or any, in that tenant; never
   # a call out to a carrier.
-  defp pickable?(%{tenant_id: tid, answered: false, picked: false, pending: p} = s, tid, ext_id)
+  defp pickable?(
+         %{tenant_id: tid, answered: false, picked: false, joined: nil, pending: p} = s,
+         tid,
+         ext_id
+       )
        when p != nil do
     action = s.action || %{}
 

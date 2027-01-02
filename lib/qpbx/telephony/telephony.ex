@@ -326,9 +326,9 @@ defmodule QPBX.Telephony do
   """
   defdelegate reach_call(scope, attrs, actor), to: QPBX.Telephony.ReachDial, as: :submit
 
-  @doc "Kamailio saw a REGISTER of one of an extension's devices (calls waiting for a woken phone dial it)."
-  def registration_seen(tenant_id, extension_id),
-    do: Leader.run(QPBX.Telephony.PushWake, :registration_seen, [tenant_id, extension_id])
+  @doc "Kamailio saw a REGISTER of an extension's device `login` (calls waiting for a woken phone dial it)."
+  def registration_seen(tenant_id, extension_id, login),
+    do: Leader.run(QPBX.Telephony.PushWake, :registration_seen, [tenant_id, extension_id, login])
 
   @doc """
   Kamailio's report of where a device login is registered from (nil: not registered any more),

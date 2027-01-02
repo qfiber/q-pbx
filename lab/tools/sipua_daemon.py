@@ -14,6 +14,8 @@ Commands:
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
   {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
+  {"cmd": "ringing", "name": N}                   how many calls ring on N now (cancelled ones do not)
+  {"cmd": "decline", "name": N}                   refuses the calls ringing on N (486)
   {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | answer_late | auto | g711
                                                  (silent: answers nothing, a lost NAT mapping;
                                                  answer_bye: answers, hangs up 2 s later;
@@ -368,6 +370,13 @@ def handle(c):
         for call_id in list(e.ringing):
             e.pick_up(e.ringing.pop(call_id), e.ring_addr)
         return {"status": "ok"}
+    if cmd == "decline":
+        e = endpoints[c["name"]]
+        for call_id in list(e.ringing):
+            e.reply(e.ringing.pop(call_id), e.ring_addr, 486, "Busy Here")
+        return {"status": "ok"}
+    if cmd == "ringing":
+        return {"ringing": len(endpoints[c["name"]].ringing)}
     if cmd == "mode":
         endpoints[c["name"]].mode = c["mode"]
         return {"status": "ok"}
