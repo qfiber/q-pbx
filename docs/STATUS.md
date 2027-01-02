@@ -1,6 +1,6 @@
 # Status
 
-**Version 1.0 released 2027-01-01** (`v1.0.0`; #10, moving a company between cells, comes in the release after it).
+**Version 1.0 released 2027-01-01** (`v1.0.0`); newest release: `v1.1.0` (2027-01-02).
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 and 4-29 (go-live) done: in production since 2026-12-03, two weeks without a critical alert met 2026-12-31 (alerts caused by an upgrade do not count). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in and its conditions met.
 **Last updated:** 2027-01-02
 
@@ -2592,6 +2592,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.18 (2027-01-01): registration trunks with a login name and SIP domain of their own (#116); an update restarts the app on a directory.
   - v0.2.0-beta.19 (2027-01-01): the audio ports as installer answers (#119); no false critical alert when an upgrade restarts the firewall helper.
   - v1.0.0 (2027-01-01): the same program as beta.19 with the version number 1.0.0; README, install guide and guide no longer say beta, and name what was only simulated (registration carriers) or tried once (fax through an adapter).
+  - v1.1.0 (2027-01-02): a company moved from one cell to another (#10); a woken app rings beside a ringing desk phone (#124).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
