@@ -9,7 +9,7 @@ something changes. Configuration: `ansible/roles/kamailio/templates/kamailio.cfg
 | --- | --- | --- |
 | htable `domains` | `kamailio.domains` | tenant default and own domain -> tenant id; `alias:<own domain>` -> default domain (realm and location); `moving:<default domain>` -> `out` (it is about to move to another cell: registrations last 60 seconds at most) or `gone` (it is there: REGISTER gets 503 and the connection closes) |
 | htable `credentials` | `kamailio.credentials` | `user@domain` -> HA1 |
-| htable `trunks` | `kamailio.trunks` | edge id -> `trunk id;tenant id;auth mode;registrar URI`, and `reg:<trunk id>` -> edge id |
+| htable `trunks` | `kamailio.trunks` | edge id -> `trunk id;tenant id;auth mode;registrar URI`, `reg:<trunk id>` -> edge id, and `own:<edge id>` -> our address for that carrier |
 | dispatcher | `kamailio.dispatcher` | IP trunks: set = trunk edge id, one destination per address |
 | permissions | `kamailio.address` | SIP allow lists: group 1 platform, group 2 tenant office IPs (tag = tenant); group 1000 + edge id: a registration trunk's carrier addresses (`edge_registrar_addresses`) |
 | uac | `kamailio.uacreg` (always empty) | registration trunks: records pushed over JSON-RPC |
@@ -90,6 +90,9 @@ sends out (`route[FROM_CORE]`, its in-dialog requests, `onreply_route[MANAGE_REP
 failover relays again).
 Behind NAT (`qpbx_public_ipv4`) this also decides which of the server's addresses the other side gets, in the Contact, the
 SDP and Record-Route (`OWN_ADDR`, `RECORD_ROUTE`): the public one, or the private one for a party with a private address.
+A trunk's `own_address` (#128) comes before both, in the Via of its calls too. `$avp(own)` holds it for a transaction. Record-Route
+carries it as `qpbx-own`, so that later requests of the call bring it back: `OWN_ROUTE` reads it and puts the server's address in the
+Route, which Kamailio would not take for its own. Our OPTIONS and REGISTER keep the public address in Via.
 
 **Public API:** `get_settings/0`, `change_settings/2`, `update_settings/2` (audited, announces
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
@@ -187,7 +190,7 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
   registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the
   service IPv6 (`service_ipv6/0`; all: `service_ips/0`, from `QPBX_SERVICE_IPS`, behind NAT the public IPv4 address first), so it registers from it and the
   carrier sends its calls there. Registered over TLS, `contact_addr` is the TLS port with `;transport=tls`
-  (IPv4: `service_ipv4/0`, in a cell the default edge's, `QPBX_EDGE_SERVICE_IPV4`).
+  (IPv4: `service_ipv4/0`, in a cell the default edge's, `QPBX_EDGE_SERVICE_IPV4`); behind NAT (`behind_nat?/0`) a trunk's `own_address` takes its place.
 - From an IP trunk's carrier: source address in the dispatcher.
 - Else a phone: digest auth with the tenant domain as realm; the From user must be the
   authenticated user. REGISTER the same (To user).

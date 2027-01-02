@@ -337,7 +337,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `from_account` (registration): the account in From, the caller ID in P-Asserted-Identity;
   `auth_username` and `domain` (registration, #116): the login when it is not `username`, and the account's SIP domain when it is not the
   first address (`Trunk.domain/1`);
-  `srtp`: calls to the carrier require SRTP, refused unless every address is TLS.
+  `srtp`: calls to the carrier require SRTP, refused unless every address is TLS;
+  `own_address` (#128): behind NAT, our IPv4 address as this carrier reaches it, when it is not the public one.
   `emergency_location` (#61): how its emergency calls carry the caller's location, `none`
   (the default), `with_call` (a PIDF-LO by value, NG911 and NG112) or `by_number` (the carrier
   keeps an address per number, E911 and E112, #62); also in `/v1/trunks`.

@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Platform.TrunksLive do
   @moduledoc "Platform admin: shared carrier trunks and their signalling addresses."
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Edge}
   alias QPBX.Core.{Trunk, TrunkAddress}
 
   @impl true
@@ -15,7 +15,7 @@ defmodule QPBX.Web.Platform.TrunksLive do
     do:
       assign(socket,
         trunks: Core.list_trunks(socket.assigns.current_scope),
-        status: QPBX.Edge.trunk_status(),
+        status: Edge.trunk_status(),
         trunk: nil
       )
 
@@ -182,6 +182,12 @@ defmodule QPBX.Web.Platform.TrunksLive do
                 :if={@form[:auth_mode].value == "registration"}
                 field={@form[:domain]}
                 label={gettext("SIP domain, if it is not the first address")}
+                dir="ltr"
+              />
+              <.input
+                :if={Edge.behind_nat?() or @trunk.own_address}
+                field={@form[:own_address]}
+                label={gettext("Our address for this carrier, if it is not the public one")}
                 dir="ltr"
               />
             </div>

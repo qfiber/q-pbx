@@ -51,6 +51,10 @@ ip_free_bind=1
 server_header="Server: Q-PBX"
 user_agent_header="User-Agent: Q-PBX"
 
+{% if qpbx_public_ipv4 %}
+# The Via towards a carrier that reaches this server at an address of its own (route[OWN_VIA]).
+xavp_via_fields="via"
+{% endif %}
 {% set own = qpbx_public_ipv4 or qpbx_service_ipv4 %}
 listen=udp:{{ qpbx_service_ipv4 }}:5060{{ ' advertise ' ~ own ~ ':5060' if qpbx_public_ipv4 }}
 listen=tcp:{{ qpbx_service_ipv4 }}:5060{{ ' advertise ' ~ own ~ ':5060' if qpbx_public_ipv4 }}
@@ -81,6 +85,10 @@ loadmodule "pv.so"
 loadmodule "maxfwd.so"
 loadmodule "sanity.so"
 loadmodule "textops.so"
+{% if qpbx_public_ipv4 %}
+loadmodule "textopsx.so"
+loadmodule "corex.so"
+{% endif %}
 loadmodule "siputils.so"
 loadmodule "xlog.so"
 loadmodule "tls.so"
@@ -673,8 +681,8 @@ route[FROM_CORE_ADDR] {
 route[HIDE_CORE] {
 {% if qpbx_public_ipv4 %}
   route(OWN_ADDR);
-  if ($var(own) == "{{ qpbx_public_ipv4 }}") {
-    subst_body("/IN IP4 {{ qpbx_service_ipv4 | replace('.', '[.]') }}([^0-9.]|$)/IN IP4 {{ qpbx_public_ipv4 }}\1/g");
+  if ($var(own) != "{{ qpbx_service_ipv4 }}") {
+    subst_body("/IN IP4 {{ qpbx_service_ipv4 | replace('.', '[.]') }}([^0-9.]|$)/IN IP4 $var(own)\1/g");
   }
 {% endif %}
   if (!is_present_hf("Contact")) {
@@ -692,11 +700,42 @@ route[HIDE_CORE] {
 }
 
 {% if qpbx_public_ipv4 %}
-# $var(own): this server's address as $var(peer) reaches it.
+# $var(own): this server's address as $var(peer) reaches it. $avp(own): the one its trunk names (#128), kept
+# for the transaction; later requests of the call bring it back in our Record-Route (OWN_ROUTE).
 route[OWN_ADDR] {
+  if ($avp(own) != $null) {
+    $var(own) = $avp(own);
+    return;
+  }
   $var(own) = "{{ qpbx_public_ipv4 }}";
   if ($var(peer) =~ "^(10|192[.]168|172[.](1[6-9]|2[0-9]|3[01])|100[.](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))[.]") {
     $var(own) = "{{ qpbx_service_ipv4 }}";
+  }
+}
+
+# A call of trunk $var(edge).
+route[OWN_TRUNK] {
+  if ($sht(trunks=>own:$var(edge)) != $null) {
+    $avp(own) = $sht(trunks=>own:$var(edge));
+  }
+}
+
+# A request inside a call with such a trunk: its Route names an address that is none of Kamailio's, so the
+# server's takes its place before loose_route looks at it.
+route[OWN_ROUTE] {
+  $var(routes) = $(hdr(Route)[*]);
+  if ($var(routes) =~ ";qpbx-own=[0-9.]+;") {
+    $avp(own) = $(var(routes){re.subst,/^.*;qpbx-own=([0-9.]+);.*$/\1/});
+    subst_hf("Route", "/sip:[0-9.]+(:506[01];qpbx-own=)/sip:{{ qpbx_service_ipv4 }}\1/g", "a");
+    msg_apply_changes();
+  }
+}
+
+# The Via of a request to such a carrier.
+route[OWN_VIA] {
+  if ($avp(own) != $null) {
+    $xavp(via=>address) = $avp(own);
+    via_use_xavp_fields("1");
   }
 }
 
@@ -715,14 +754,18 @@ route[NEXT_PEER] {
 # ($var(rr_in) 1: the call comes from the peer, 0: it goes there).
 route[RECORD_ROUTE] {
   route(OWN_ADDR);
-  if ($var(own) == "{{ qpbx_public_ipv4 }}") {
+  if ($avp(own) == $null && $var(own) == "{{ qpbx_public_ipv4 }}") {
     record_route();
     return;
   }
   $var(peer_proto) = $(var(peer_proto){s.tolower});
-  $var(peer_hop) = $var(own) + ":5060;transport=" + $var(peer_proto) + ";r2=on";
+  $var(mark) = "";
+  if ($avp(own) != $null) {
+    $var(mark) = ";qpbx-own=" + $avp(own);
+  }
+  $var(peer_hop) = $var(own) + ":5060" + $var(mark) + ";transport=" + $var(peer_proto) + ";r2=on";
   if ($var(peer_proto) == "tls") {
-    $var(peer_hop) = $var(own) + ":5061;transport=tls;r2=on";
+    $var(peer_hop) = $var(own) + ":5061" + $var(mark) + ";transport=tls;r2=on";
   }
   $var(core_hop) = "{{ qpbx_inside_ip }}:5060;r2=on";
   if ($var(rr_in) == 1) {
@@ -935,6 +978,9 @@ route[FROM_TRUNK] {
     exit;
   }
   $var(info) = $sht(trunks=>$var(edge));
+{% if qpbx_public_ipv4 %}
+  route(OWN_TRUNK);
+{% endif %}
   append_hf("X-QPBX-Source: trunk\r\n");
   append_hf("X-QPBX-Trunk: $(var(info){s.select,0,;})\r\n");
   if ($(var(info){s.select,1,;}) != "") {
@@ -1028,6 +1074,10 @@ route[FROM_CORE] {
   }
 
   if ($var(to_trunk) == 1) {
+{% if qpbx_public_ipv4 %}
+    $var(edge) = $avp(edge);
+    route(OWN_TRUNK);
+{% endif %}
     # FreeSWITCH addresses an IPv6 carrier to us (it cannot send an IPv6 request line): the
     # request line then names the address picked below.
     if ($rd == "{{ qpbx_inside_ip }}") {
@@ -1180,6 +1230,7 @@ route[WITHINDLG] {
     return;
   }
 {% if qpbx_public_ipv4 %}
+  route(OWN_ROUTE);
   if (!route(FROM_CORE_ADDR)) {
     route(UNHIDE_CORE);
   }
@@ -1222,6 +1273,7 @@ route[WITHINDLG] {
     if (route(FROM_CORE_ADDR)) {
       route(NEXT_PEER);
       route(HIDE_CORE);
+      route(OWN_VIA);
     }
 {% endif %}
     if (is_method("ACK")) {
@@ -1284,6 +1336,7 @@ branch_route[MANAGE_BRANCH] {
       $var(rr_in) = 0;
       route(RECORD_ROUTE);
       route(HIDE_CORE);
+      route(OWN_VIA);
     }
   }
 {% endif %}
@@ -1300,7 +1353,8 @@ onreply_route[MANAGE_REPLY] {
   if (isflagset(FLT_DSLOAD) && is_method("INVITE") && status =~ "2[0-9][0-9]") {
     ds_load_update();
   }
-  if (status =~ "[12][0-9][0-9]") {
+  # Not FreeSWITCH's answer inside a call: HIDE_CORE wrote its Contact, a second change garbles it.
+  if (status =~ "[12][0-9][0-9]" && !route(FROM_CORE_ADDR)) {
     route(NATMANAGE);
   }
 }

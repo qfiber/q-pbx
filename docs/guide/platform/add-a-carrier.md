@@ -28,6 +28,10 @@ Ask your carrier:
 
 If the carrier recognizes you by IP address, give it your server's public address.
 
+If your server is behind NAT and the carrier is reached over a private line, where your router has an address of its own, enter that
+address under **Our address for this carrier**. Your router must forward SIP (5060, or 5061 for TLS) and the audio ports from that line to
+the server. The field is there only on a server behind NAT. Leave it empty for a carrier on the internet.
+
 ## Steps
 
 1. Press **New trunk** and give it a name, such as the carrier's.
@@ -67,7 +71,7 @@ Go back to **Trunks**. Within a minute the status changes from **Checking** to *
 | **Down**, by registration | Check the user, the password and the address, and whether the carrier wants another login name or SIP domain. |
 | The trunk is not saved | An address row is empty. Fill it in, or tick **Remove** next to it. |
 | Calls in do not arrive | The carrier may send them from an address you have not entered. Add all its signalling addresses. |
-| Calls have no sound | Open UDP 16384 to 32768 at your provider. |
+| Calls have no sound | Open UDP 16384 to 32768 at your provider. On a private line, check **Our address for this carrier**. |
 | The carrier refuses calls out | By registration, it may want your user name as the caller: tick **Send the registration user as the caller**. It may also want another number format. Change it in the [outbound route](../organization/outbound-routes.md). |
 
 ## Next

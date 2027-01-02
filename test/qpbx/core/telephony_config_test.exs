@@ -220,6 +220,37 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert errors_on(cs)[:srtp]
     end
 
+    test "our address for a carrier is an IPv4 address, and Kamailio's table has it", %{
+      platform: p
+    } do
+      attrs = %{name: "Line", auth_mode: "ip", addresses: [%{host: "10.99.0.1"}]}
+      own = &Core.create_trunk(p, Map.put(attrs, :own_address, &1), @actor)
+
+      for bad <- ["pbx.example.com", "2001:db8::1", "10.20.30", "10.20.30.040", "10.20.30.40;x=1"] do
+        assert {:error, cs} = own.(bad)
+        assert errors_on(cs)[:own_address] == ["an IPv4 address"]
+      end
+
+      v6 = %{attrs | addresses: [%{host: "2001:db8::50"}]}
+
+      assert {:error, cs} =
+               Core.create_trunk(p, Map.put(v6, :own_address, "10.20.30.40"), @actor)
+
+      assert errors_on(cs)[:own_address] == ["not for an IPv6 carrier"]
+
+      assert {:ok, trunk} = own.(" 10.20.30.40 ")
+
+      rows = fn ->
+        Repo.query!("SELECT key_value FROM kamailio.trunks WHERE key_name = $1", [
+          "own:#{trunk.edge_id}"
+        ]).rows
+      end
+
+      assert rows.() == [["10.20.30.40"]]
+      assert {:ok, trunk} = Core.update_trunk(p, trunk, %{own_address: ""}, @actor)
+      assert {trunk.own_address, rows.()} == {nil, []}
+    end
+
     test "an IP trunk address belongs to one IP trunk across tenants", %{
       platform: p,
       scope: scope

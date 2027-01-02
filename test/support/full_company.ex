@@ -22,6 +22,7 @@ defmodule QPBX.FullCompany do
       "auth_mode" => "registration",
       "auth_username" => "login",
       "domain" => "carrier.example.test",
+      "own_address" => "10.20.30.40",
       "codecs" => ["PCMA"],
       "fax_mode" => "t38",
       "caller_id_mode" => "own_number",

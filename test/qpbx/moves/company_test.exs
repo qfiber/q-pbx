@@ -285,6 +285,7 @@ defmodule QPBX.Moves.CompanyTest do
           {"firewall_entries", %{"cidr" => "not an address"}, "firewall_entries"},
           {"firewall_entries", %{"scope" => "all"}, "firewall_entries"},
           {"trunks", %{"auth_username" => "a\"b"}, "trunks"},
+          {"trunks", %{"own_address" => "10.20.30.40;x"}, "trunks"},
           {"tenants", %{"sip_domain" => portal}, "tenants.sip_domain"},
           {"tenants", %{"custom_domain" => neighbour.sip_domain}, "tenants.custom_domain"},
           {"tenants", %{"custom_domain" => "x; rm"}, "tenants.custom_domain"},
