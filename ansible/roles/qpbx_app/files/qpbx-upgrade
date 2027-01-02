@@ -18,7 +18,8 @@
 # drained (or --drain minutes, default 10), the new release's playbook, then health checks
 # (services, the portal through nginx, a SIP OPTIONS answer, FreeSWITCH, migrations) within 5
 # minutes. Any failure after the guards rolls back: the database restored if migrations ran,
-# the previous release's playbook run again, and an `upgrade_failed` alert.
+# the previous release's playbook run again, and an `upgrade_failed` alert. At the end, the phones
+# that were registered before and are not yet again (a Kamailio restart drops TCP and TLS phones).
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -26,6 +27,7 @@ STATE=/etc/qpbx-install
 WORK=/var/lib/qpbx-upgrade
 RELEASES=/opt/qpbx-install
 HEALTH_WAIT=${QPBX_HEALTH_WAIT:-300}
+PHONES_WAIT=${QPBX_PHONES_WAIT:-300}
 LOG=$WORK/upgrade.log
 ROLLBACK_FAILED=""
 
@@ -228,6 +230,29 @@ wait_healthy() { # within HEALTH_WAIT seconds; prints the last failure
   return 1
 }
 
+# The registered phones, one user@domain a line; fails when they cannot be read.
+phones() {
+  (cd / && runuser -u postgres -- psql -d qpbx -tAc "select username || '@' || domain from kamailio.location") 2>/dev/null | LC_ALL=C sort -u
+}
+
+# Names the phones in $WORK/phones that are not registered now, after waiting for them. They fail nothing:
+# a phone comes back at its own pace.
+phones_back() {
+  local total now missing until=$((SECONDS + PHONES_WAIT))
+  total=$(wc -l < "$WORK/phones")
+  ((total > 0)) || return 0
+  say "$total phones were registered before: waiting for them, $((PHONES_WAIT / 60)) minutes at most (Ctrl-C is safe here)"
+  while :; do
+    now=$(phones) || { say "the registered phones could not be read"; return 0; }
+    missing=$(LC_ALL=C comm -23 "$WORK/phones" <(printf '%s\n' "$now"))
+    [[ -n $missing ]] || { say "all of them are registered again"; return 0; }
+    ((SECONDS < until)) || break
+    sleep 10
+  done
+  say "not registered yet: $(wc -l <<< "$missing"). Calls reach a desk phone again once it registers by itself or is restarted, a closed mobile app once a call wakes it:"
+  while read -r p; do say "  $p"; done <<< "$missing"
+}
+
 ## Changing versions
 
 migration_version() {
@@ -374,6 +399,7 @@ upgrade() {
   done
 
   say "installing $to"
+  phones > "$WORK/phones" || true
   local why=""
   if ! playbook "$to"; then
     why="the playbook of $to failed"
@@ -389,12 +415,14 @@ upgrade() {
     for d in "$RELEASES"/*/; do
       [[ $d == "$RELEASES/$to/" || $d == "$RELEASES/$from/" ]] || rm -rf "$d"
     done
+    phones_back
     return 0
   fi
   say "failed: $why"
   if roll_back "$from" "$snap"; then
     record "rolled back" "$from" "$to" "$why"
     app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", $(str "$to"), $(str "$why. The server is back on $from."))"
+    phones_back
   else
     record "rollback failed" "$from" "$to" "$why; $ROLLBACK_FAILED"
     app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", $(str "$to"), $(str "$why. The rollback failed: $ROLLBACK_FAILED."))"
@@ -416,8 +444,10 @@ rollback() {
   fi
   local from
   from=$(current)
+  phones > "$WORK/phones" || true
   roll_back "$prev" "${snap%/}" || { record "rollback failed" "$from" "$prev" "$ROLLBACK_FAILED"; exit 1; }
   record "rolled back by hand" "$from" "$prev" ""
+  phones_back
 }
 
 # The data (database, /etc/qpbx, the data folder) back from the backups, over this server.

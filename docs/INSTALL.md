@@ -350,6 +350,17 @@ the database). If anything fails, it puts the previous version back (and the dat
 was, if it changed), and the platform administrators get an alert. `sudo qpbx rollback` goes
 back to the version before the last upgrade by hand.
 
+**You can skip versions.** Any 1.x version upgrades straight to any later 1.x, for example v1.1.0 to
+v1.4.9: each release is whole and brings every database change since yours. A new major version
+(2.0) may ask for a certain 1.x first; `qpbx upgrade` then says which, and changes nothing. A single
+server only: for a cell, see [More than one server](#more-than-one-server) below.
+
+**Phones after an upgrade.** When the upgrade restarts the phone connections (Kamailio), phones on TCP
+or TLS must connect again, and calls do not reach them until they do. `qpbx upgrade` waits up to 5 minutes for
+the phones that were registered before and names the ones still missing. A phone returns when it next
+registers, or at once when restarted. Platform > SIP and fax email protection sets the longest time between two
+registrations (an hour by default); 300 seconds brings phones that were set up by hand back within minutes.
+
 **Automatic updates** (the welcome page's Updates step, or Administration > Settings > Updates): off, notify (an alert when a release is out), security releases only, or
 every release, at a chosen hour. They run the same `qpbx upgrade` with its checks and rollback.
 
