@@ -80,3 +80,33 @@ jobs:
           name: call-test-logs-${{ strategy.job-index }}
           path: ci/calls/logs/
           if-no-files-found: ignore
+
+  # A server on a published release upgraded straight to this commit, rolled back, upgraded again:
+  # from the first 1.x (any 1.x upgrades to any later one) and from the newest release.
+  upgrade:
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [v1.0.0, latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the releases' tags: their own call suites
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: out
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ansible-core netaddr
+      - run: ci/upgrade/test.sh ${{ matrix.from }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-test-logs-${{ matrix.from }}
+          path: ci/upgrade/logs/
+          if-no-files-found: ignore

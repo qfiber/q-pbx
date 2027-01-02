@@ -48,4 +48,5 @@ __pycache__/
 # Go build output
 /fwd/fwd
 /ci/calls/logs/
+/ci/upgrade/logs/
 /ci/cell/work/

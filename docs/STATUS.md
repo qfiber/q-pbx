@@ -2772,6 +2772,10 @@ Kamailio gets its real config.
   lab with real calls (`lab/done-when/push-join.py`, UDP phones): the record, the recording, transfers, a dead
   old connection, the desk phone declining, both answering at once five times. Not tried with a real app on a phone. Limit: in a ring group, an app
   that registers after the group started ringing does not join.
+- Upgrades that skip versions (2027-01-02; DECISIONS the same day): any 1.x goes straight to any later 1.x, said in
+  the install guide and held by `ci/upgrade/test.sh` in CI (from v1.0.0 and from the newest release). `qpbx upgrade` and
+  `qpbx rollback` name the phones that are not registered again after 5 minutes. Found on production at v1.1.0: a desk phone that
+  registers hourly was unreachable for 7 minutes after Kamailio's restart. Not covered: cells (#11), and tables that the call suite leaves empty.
 
 ## Next
 

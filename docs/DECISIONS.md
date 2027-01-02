@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-02: Any 1.x upgrades straight to any later 1.x
+
+What: a server may skip every version between two 1.x releases. Only a new major version may ask for a step
+in between (`packaging/release/upgrade-from`). `ci/upgrade/test.sh` holds us to it on every change, from
+v1.0.0 and from the newest release: install, calls that fill the database, upgrade, rollback, upgrade.
+Cost: a migration must work on the data of every 1.x, and may not count on a job or code of a release
+in between having run; what is renamed or removed in settings stays readable until 2.0.
+Why: people upgrade late, and an automatic update cannot make a stop on the way. CI only installed
+fresh servers, so a migration that fails on old data showed on a customer's server first.
+Rejected: a step at each minor version (an upgrade each, with its calls drained); testing every pair of
+releases (the oldest and the newest find what the ones between would, at two runs).
+Also: phones that do not come back do not roll an upgrade back. They return at their own pace, and a
+rollback would restart their connections again.
+
 ## 2027-01-02: A woken app joins a ringing call with a leg of its own (#124)
 
 - **What:** when an extension's desk phone already rings, its app, once woken and registered, is rung by a separate originate; its answer moves the caller to it with `uuid_bridge`.
