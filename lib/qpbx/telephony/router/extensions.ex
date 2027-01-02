@@ -311,6 +311,13 @@ defmodule QPBX.Telephony.Router.Extensions do
     end)
   end
 
+  @doc "`{login@domain, leg}` of the device `login` in a dial string, as it is registered now; nil: not in it."
+  def device_leg_of(dial, login) do
+    Enum.find_value(Regex.scan(@device_leg, refresh_device_legs(dial)), fn [leg, _, user, domain] ->
+      if String.downcase(user) == String.downcase(login), do: {"#{user}@#{domain}", leg}
+    end)
+  end
+
   # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
   # The caller's From names the company's SIP domain, not FreeSWITCH's loopback address. Always
   # through Kamailio: the edge the phone is registered on (it holds the phone's connection).

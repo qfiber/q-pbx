@@ -16,6 +16,7 @@ defmodule QPBX.Telephony.Call.Channel do
     ConferenceFlow,
     IvrFlow,
     Parked,
+    PushJoin,
     PushWake,
     QueueFlow,
     Rooms,
@@ -161,8 +162,8 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle(:emergency, s), do: {:noreply, Recorder.protect(s)}
 
   # A woken phone registered, or its wait ran out (QPBX.Telephony.PushWake).
-  def handle(:push_registered, s) do
-    case PushWake.registered(s) do
+  def handle({:push_registered, login}, s) do
+    case PushWake.registered(s, login) do
       {:redial, s} -> {:noreply, dial(s.action, s)}
       {:noted, s} -> {:noreply, s}
     end
@@ -177,6 +178,22 @@ defmodule QPBX.Telephony.Call.Channel do
   end
 
   def handle({:push_woke, result}, s), do: {:noreply, PushWake.woke(s, result)}
+
+  def handle({:push_leg, leg, body}, s) do
+    case PushWake.leg_result(leg, body, s) do
+      {:go_on, outcome, s} -> {:noreply, after_dial(outcome, s.action, s)}
+      {:noted, s} -> {:noreply, s}
+    end
+  end
+
+  # A woken app took the call from the dial: that one's end means nothing, the conversation's does.
+  def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{joined: {_, _}, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id, do: {:noreply, %{s | pending: nil}}, else: {:noreply, s}
+  end
+
+  def handle({:event, "CHANNEL_UNBRIDGE", e}, %{joined: {:on, _}} = s),
+    do: {:noreply, PushJoin.ended(s, e)}
 
   # Parked too long: back to the extension that parked it (its usual no-answer steps follow).
   def handle(:park_timeout, %{parked: %{slot: slot} = p} = s) do
@@ -214,14 +231,17 @@ defmodule QPBX.Telephony.Call.Channel do
 
       # A REFER moved this channel: FreeSWITCH parks it again with the new destination.
       transferred?(e["variable_transfer_history"], s.transfer_history) ->
-        s = s |> leave_current() |> Map.merge(%{pending: nil, awaiting_transfer: true})
+        # Moved while it rang: its app stops ringing too.
+        s = s |> PushWake.over("answered_elsewhere") |> leave_current()
+        s = Map.merge(s, %{pending: nil, awaiting_transfer: true})
         {:noreply, %{s | transfer_history: e["variable_transfer_history"]}}
 
       # The far end answered 302: route the new destination for the same caller.
       (target = redirect_target(e, action)) && Call.outcome(e) != :answered &&
           s.redirects < @max_redirects ->
         Logger.info("call #{s.call.uuid}: redirected to #{target}")
-        s = s |> leave_current() |> Map.merge(%{pending: nil, redirects: s.redirects + 1})
+        s = s |> PushWake.over("answered_elsewhere") |> leave_current()
+        s = Map.merge(s, %{pending: nil, redirects: s.redirects + 1})
         {:noreply, run(reroute(s, target), Trail.result(s, :redirected, %{to: target}))}
 
       true ->

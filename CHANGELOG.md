@@ -11,6 +11,12 @@ wait under Unreleased until the next release takes them.
 
 - With several cells under one directory, a platform admin moves an organization from one cell to another: **Move** next to it in the list of organizations. It is copied while it works, then switched with a short pause. Its address, numbers, passwords, recordings, voicemail and call records stay. (#10)
 
+### Fixed
+
+- A mobile app woken by push now rings when a desk phone on the same extension is already ringing. Before, only the desk phone rang and the call went to voicemail. (#124)
+- A woken app is told when a desk phone on the same extension took the call before the app was ready.
+- A desk phone renewing its registration is no longer taken for the woken app, which could make a ring group ring without it.
+
 ## [v1.0.0] - 2027-01-01
 
 The first stable release. Q-PBX has run real phone service in production for two weeks without a

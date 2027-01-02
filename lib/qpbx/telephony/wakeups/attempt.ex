@@ -44,7 +44,7 @@ defmodule QPBX.Telephony.Wakeups.Attempt do
 
   defp wait(t) do
     receive do
-      :push_registered -> wait(%{t | registered: true})
+      {:push_registered, _login} -> wait(%{t | registered: true})
       {:job, "+OK" <> _} -> :ok
       {:job, "-ERR" <> cause} -> failed(t, String.trim(cause))
     after
@@ -72,7 +72,7 @@ defmodule QPBX.Telephony.Wakeups.Attempt do
     registered =
       t.registered ||
         receive do
-          :push_registered -> true
+          {:push_registered, _login} -> true
         after
           left -> false
         end

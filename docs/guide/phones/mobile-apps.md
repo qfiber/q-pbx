@@ -40,6 +40,8 @@ connect, and rings it.
 Close the app, wait a minute and call the extension. The phone should ring within a few seconds. The app's own **Test** button does not
 test the way from Q-PBX.
 
+A desk phone on the same extension rings at once. The app joins it as soon as it has woken, and whichever answers first takes the call.
+
 ## Common problems
 
 | What you see | What to do |
