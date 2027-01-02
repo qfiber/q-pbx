@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v1.2.0] - 2027-01-02
+
 ### Added
 
 - `sudo qpbx upgrade` and `sudo qpbx rollback` wait at the end, 5 minutes at most, for the phones that were registered before, and name those that are not back: calls do not reach them yet. An upgrade is done by the script of the version you come from, so this shows from the upgrade after this one.

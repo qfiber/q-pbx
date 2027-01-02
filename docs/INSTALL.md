@@ -133,7 +133,7 @@ To repair an installed server, run the installer with the version it has (`sudo 
 it), when there are no calls:
 
 ```sh
-curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v1.1.0
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v1.2.0
 ```
 
 It puts back what is missing or changed and leaves the rest. Without `--version` it installs the
@@ -338,7 +338,7 @@ On the server:
 
 ```sh
 sudo qpbx status     # the version, the last upgrade and its result, the newest release
-sudo qpbx upgrade    # to the newest release (--version v1.1.0 for a given one)
+sudo qpbx upgrade    # to the newest release (--version v1.2.0 for a given one)
 ```
 
 Before it starts, `qpbx upgrade` checks the disk space, that the database, FreeSWITCH and
