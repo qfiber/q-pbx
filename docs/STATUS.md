@@ -2596,8 +2596,8 @@ Kamailio gets its real config.
   - v0.2.0-beta.19 (2027-01-01): the audio ports as installer answers (#119); no false critical alert when an upgrade restarts the firewall helper.
   - v1.0.0 (2027-01-01): the same program as beta.19 with the version number 1.0.0; README, install guide and guide no longer say beta, and name what was only simulated (registration carriers) or tried once (fax through an adapter).
   - v1.1.0 (2027-01-02): a company moved from one cell to another (#10); a woken app rings beside a ringing desk phone (#124).
-  - v1.3.0 (2027-01-02): our address for a carrier on a private line, behind NAT (#128).
   - v1.2.0 (2027-01-02): any 1.x upgrades straight to any later 1.x, tested in CI; `qpbx upgrade` names the phones that are not back.
+  - v1.3.0 (2027-01-02): our address for a carrier on a private line, behind NAT (#128).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
